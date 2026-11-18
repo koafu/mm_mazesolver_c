@@ -73,6 +73,12 @@ void init_maze_cells(Maze *maze) {
             maze->cells[y][x].dist = MAX_CELL_VALUE;
         }
     }
+
+    for (int i = 0; i < 4; i++) {
+        int goal_x = goal_pos[i][0];
+        int goal_y = goal_pos[i][1];
+        maze->cells[goal_y][goal_x].dist = 0;
+    }
 }
 
 void set_wall(Maze *maze, int x, int y, Direction dir) {
@@ -128,6 +134,17 @@ void update_grid_walls(Maze *maze) {
     }
 }
 
+void update_grid_text(Maze *maze) {
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            char text[10];
+            snprintf(text, sizeof(text), "%d", maze->cells[y][x].dist);
+
+            API_setText(x, y, text);
+        }
+    }
+}
+
 int main() {
     init_grid_colours();
 
@@ -139,6 +156,7 @@ int main() {
     init_maze_walls(&maze, &mouse);
 
     update_grid_walls(&maze);
+    update_grid_text(&maze);
 
     return 0;
 }
