@@ -64,8 +64,24 @@ void init_mouse(Mouse *mouse) {
 }
 
 void init_maze_cells(Maze *maze) {
-    memset(maze->cells, 0, sizeof(maze->cells)); // filling all members of cell objects with 0 - helps initialisation of walls
+    memset(maze->cells, 0, sizeof(maze->cells)); // filling all members of cell objects with 0 - preforms initialisation of walls
 
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            maze->cells[y][x].x = x;
+            maze->cells[y][x].y = y;
+            maze->cells[y][x].dist = MAX_CELL_VALUE;
+        }
+    }
+
+    for (int i = 0; i < 4; i++) {
+        int goal_x = goal_pos[i][0];
+        int goal_y = goal_pos[i][1];
+        maze->cells[goal_y][goal_x].dist = 0;
+    }
+}
+
+void reset_maze_cells(Maze *maze) {
     for (int y = 0; y < MAZE_SIZE; y++) {
         for (int x = 0; x < MAZE_SIZE; x++) {
             maze->cells[y][x].x = x;
@@ -144,6 +160,8 @@ void update_grid_text(Maze *maze) {
         }
     }
 }
+
+void flood_fill(int goal_pos[4][2], Maze *maze) {}
 
 int main() {
     init_grid_colours();
