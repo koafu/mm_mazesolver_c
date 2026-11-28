@@ -5,6 +5,7 @@
 #include "API.h"
 
 #define MAZE_SIZE 16
+#define QUEUE_SIZE (MAZE_SIZE * MAZE_SIZE)
 #define MAX_CELL_VALUE 999 
 
 void log(char* text) {
@@ -49,12 +50,65 @@ typedef struct {
     Cell cells[MAZE_SIZE][MAZE_SIZE];
 } Maze;
 
+typedef struct {
+    int data[QUEUE_SIZE][2];
+    int front;
+    int rear;
+} Queue;
+
+int is_full(Queue *queue) {
+    return (queue->rear + 1) % QUEUE_SIZE == queue->front;
+}
+
+int is_empty(Queue *queue) {
+    return queue->front == -1;
+}
+
+bool enqueue(Queue *queue, int data[2]) {
+    if (is_full(queue)) {
+        printf("Queue Overflow");
+        return false;
+    }
+
+    if (queue->front == -1) queue->front = 0;
+
+    queue->rear = (queue->rear + 1) % QUEUE_SIZE;
+    queue->data[queue->rear][0] = data[0];
+    queue->data[queue->rear][1] = data[1];
+
+    return true;
+}
+
+bool dequeue(Queue *queue, int data[2]) {
+    // data[2] argument used to retrieve coordinates
+    if (is_empty(queue)) {
+        printf("Queue Underflow");
+        return false;
+    }
+
+    data[0] = queue->data[queue->front][0];
+    data[1] = queue->data[queue->front][1];
+
+    if (queue->front == queue->rear) {
+        queue->front = queue->rear = -1;
+    } else {
+        queue->front = (queue->front + 1) % QUEUE_SIZE;
+    }
+
+    return true;
+}
+
 void init_grid_colours() {
     API_setColor(0, 0, 'G');
     API_setColor(7, 7, 'R');
     API_setColor(7, 8, 'R');
     API_setColor(8, 7, 'R');
     API_setColor(8, 8, 'R');
+}
+
+void init_queue(Queue *queue) {
+    queue->front = -1;
+    queue->rear = -1;
 }
 
 void init_mouse(Mouse *mouse) {
@@ -161,7 +215,46 @@ void update_grid_text(Maze *maze) {
     }
 }
 
-void flood_fill(int goal_pos[4][2], Maze *maze) {}
+void flood_fill(int goal_pos[4][2], Maze *maze) {
+    reset_maze_cells(maze);
+
+    Queue q;
+    init_queue(&q);
+
+    for (int i = 0; i < 4; i++) {
+        enqueue(&q, goal_pos[i]);
+    }
+
+    while (!is_empty(&q)) {
+        int current[2];
+        dequeue(&q, current);
+
+        int curr_x = current[0];
+        int curr_y = current[1];
+
+        int new_dist = maze->cells[curr_y][curr_x].dist + 1;
+
+        for (int i = 0; i < 4; i++) {
+            if (!maze->cells[curr_y][curr_x].walls[i]) {
+                int next_x = curr_x + compass_dx[i];
+                int next_y = curr_y + compass_dy[i];
+
+                if (next_x < 0 || next_x > MAZE_SIZE - 1) {
+                    continue;
+                }
+                if (next_y < 0 || next_y > MAZE_SIZE - 1) {
+                    continue;
+                }
+
+                if (maze->cells[next_y][next_x].dist > new_dist) {
+                    maze->cells[next_y][next_x].dist = new_dist;
+                    int next[2] = {next_x, next_y};
+                    enqueue(&q, next);
+                }
+            }
+        }
+    }
+}
 
 int main() {
     init_grid_colours();
@@ -174,6 +267,9 @@ int main() {
     init_maze_walls(&maze, &mouse);
 
     update_grid_walls(&maze);
+    update_grid_text(&maze);
+
+    flood_fill(goal_pos, &maze);
     update_grid_text(&maze);
 
     return 0;

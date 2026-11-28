@@ -1,0 +1,8 @@
+# Compiled executables
+a.out
+*.o
+
+# Debug files
+*.dSYM/
+core
+core.*
