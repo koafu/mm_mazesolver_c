@@ -7,6 +7,7 @@
 #define MAZE_SIZE 16
 #define QUEUE_SIZE (MAZE_SIZE * MAZE_SIZE)
 #define MAX_CELL_VALUE 999 
+#define NUM_GOAL_CELLS 4
 
 void log(char* text) {
     fprintf(stderr, "%s\n", text);
@@ -26,7 +27,7 @@ const int compass_dx[NUM_DIRECTIONS] = {0, 1,  0, -1};
 const int compass_dy[NUM_DIRECTIONS] = {1, 0, -1,  0};
 
 const int start_pos[2] = {0, 0};
-const int goal_pos[4][2] = {
+const int goal_pos[NUM_GOAL_CELLS][2] = {
     {7, 7},
     {7, 8},
     {8, 7},
@@ -37,7 +38,7 @@ typedef struct {
     int x;
     int y;
     int dist;
-    bool walls[4];
+    bool walls[NUM_DIRECTIONS];
 } Cell;
 
 typedef struct {
@@ -215,6 +216,32 @@ void update_grid_text(Maze *maze) {
     }
 }
 
+void sense_walls(Mouse *mouse, Maze *maze) {
+    if (API_wallFront()) {
+        set_wall(maze, mouse->x, mouse->y, mouse->heading);
+    }
+    if (API_wallRight()) {
+        set_wall(maze, mouse->x, mouse->y, (mouse->heading + 1) % NUM_DIRECTIONS);
+    }
+    if (API_wallLeft()) {
+        set_wall(maze, mouse->x, mouse->y, (mouse->heading + NUM_DIRECTIONS - 1) % NUM_DIRECTIONS);
+    }
+}
+
+int min_index(int arr[], int size) {
+    int min = arr[0];
+    int index = 0;
+
+    for (int i = 1; i < size; i++) {
+        if (arr[i] < min) {
+            min = arr[i];
+            index = i;
+        }
+    }
+
+    return index;
+}
+
 void flood_fill(int goal_pos[4][2], Maze *maze) {
     reset_maze_cells(maze);
 
@@ -234,7 +261,7 @@ void flood_fill(int goal_pos[4][2], Maze *maze) {
 
         int new_dist = maze->cells[curr_y][curr_x].dist + 1;
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < NUM_DIRECTIONS; i++) {
             if (!maze->cells[curr_y][curr_x].walls[i]) {
                 int next_x = curr_x + compass_dx[i];
                 int next_y = curr_y + compass_dy[i];
@@ -256,6 +283,62 @@ void flood_fill(int goal_pos[4][2], Maze *maze) {
     }
 }
 
+bool traverse(Mouse *mouse, Maze *maze) {
+    // return true if traverse successful
+    const Cell *curr_cell = &maze->cells[mouse->y][mouse->x];
+    bool curr_exit_dir[NUM_DIRECTIONS] = {false}; 
+    int curr_exit_dist[NUM_DIRECTIONS] = {
+        MAX_CELL_VALUE,
+        MAX_CELL_VALUE,
+        MAX_CELL_VALUE,
+        MAX_CELL_VALUE
+    }; 
+
+
+    for (int i = 0; i < NUM_DIRECTIONS; i++) {
+        if (!curr_cell->walls[i]) {
+            curr_exit_dir[i] = true;
+            curr_exit_dist[i] = maze->cells[curr_cell->y + compass_dy[i]][curr_cell->x + compass_dx[i]].dist;
+        }
+    }
+
+    bool all_false = true;
+    for (int i = 0; i < NUM_DIRECTIONS; i++) {
+        if (curr_exit_dir[i]) {
+            all_false = false;
+            break;
+        }
+    }
+
+    if (all_false) {
+        log("Mouse stuck!");
+        return false;
+    }
+
+    int target = min_index(curr_exit_dist, NUM_DIRECTIONS);
+    if (curr_exit_dist[target] >= curr_cell->dist) {
+        log("Mouse target greater than current!");
+        return false;
+    }
+
+    int heading_error = (target - mouse->heading + NUM_DIRECTIONS) % NUM_DIRECTIONS;
+    if (heading_error == 1) {
+        API_turnRight();
+    } else if (heading_error == 3) {
+        API_turnLeft();
+    } else if (heading_error == 2) {
+        API_turnRight();
+        API_turnRight();
+    }
+    API_moveForward();
+    
+    mouse->heading = target;
+    mouse->x = mouse->x + compass_dx[target];
+    mouse->y = mouse->y + compass_dy[target];
+
+    return true;
+}
+
 int main() {
     init_grid_colours();
 
@@ -271,6 +354,27 @@ int main() {
 
     flood_fill(goal_pos, &maze);
     update_grid_text(&maze);
+
+    bool goal_found = false;
+    while (!goal_found) {
+        sense_walls(&mouse, &maze);
+        update_grid_walls(&maze);
+        flood_fill(goal_pos, &maze);
+        update_grid_text(&maze);
+
+        if (!traverse(&mouse, &maze)) {
+            log("Traverse failed.");
+            break;
+        }
+        update_grid_walls(&maze);
+
+        for (int i = 0; i < NUM_GOAL_CELLS; i++) {
+            if (mouse.x == goal_pos[i][0] && mouse.y == goal_pos[i][1]) {
+                log("Maze center found.");
+                goal_found = true;
+            }
+        }
+    }
 
     return 0;
 }
