@@ -67,7 +67,7 @@ int is_empty(Queue *queue) {
 
 bool enqueue(Queue *queue, int data[2]) {
     if (is_full(queue)) {
-        printf("Queue Overflow");
+        log("Queue Overflow");
         return false;
     }
 
@@ -83,7 +83,7 @@ bool enqueue(Queue *queue, int data[2]) {
 bool dequeue(Queue *queue, int data[2]) {
     // data[2] argument used to retrieve coordinates
     if (is_empty(queue)) {
-        printf("Queue Underflow");
+        log("Queue Underflow");
         return false;
     }
 
@@ -350,9 +350,6 @@ int main() {
     init_maze_walls(&maze, &mouse);
 
     update_grid_walls(&maze);
-    update_grid_text(&maze);
-
-    flood_fill(goal_pos, &maze);
     update_grid_text(&maze);
 
     bool goal_found = false;
