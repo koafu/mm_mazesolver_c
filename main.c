@@ -34,11 +34,18 @@ const int goal_pos[NUM_GOAL_CELLS][2] = {
     {8, 8},
 };
 
+typedef enum {
+    NOWALL = 0,
+    WALL,
+    VIRTUAL
+} WallType;
+
 typedef struct {
     int x;
     int y;
     int dist;
-    bool walls[NUM_DIRECTIONS];
+    WallType walls[NUM_DIRECTIONS];
+    bool explored;
 } Cell;
 
 typedef struct {
@@ -68,7 +75,7 @@ int is_empty(Queue *queue) {
 bool enqueue(Queue *queue, int data[2]) {
     if (is_full(queue)) {
         log("Queue Overflow");
-        return false;
+        return false; // unsuccessful
     }
 
     if (queue->front == -1) queue->front = 0;
@@ -77,14 +84,14 @@ bool enqueue(Queue *queue, int data[2]) {
     queue->data[queue->rear][0] = data[0];
     queue->data[queue->rear][1] = data[1];
 
-    return true;
+    return true; // successful
 }
 
 bool dequeue(Queue *queue, int data[2]) {
     // data[2] argument used to retrieve coordinates
     if (is_empty(queue)) {
         log("Queue Underflow");
-        return false;
+        return false; // unsuccessful
     }
 
     data[0] = queue->data[queue->front][0];
@@ -96,7 +103,7 @@ bool dequeue(Queue *queue, int data[2]) {
         queue->front = (queue->front + 1) % QUEUE_SIZE;
     }
 
-    return true;
+    return true; // successful
 }
 
 void init_grid_colours() {
@@ -152,52 +159,60 @@ void reset_maze_cells(Maze *maze) {
     }
 }
 
-void set_wall(Maze *maze, int x, int y, Direction dir) {
+void set_wall(Maze *maze, int x, int y, Direction dir, WallType type) {
     int dx = compass_dx[dir];
     int dy = compass_dy[dir];
 
-    maze->cells[y][x].walls[dir] = true;
+    maze->cells[y][x].walls[dir] = type;
 
     int neighbor_x = x + dx;
     int neighbor_y = y + dy;
 
     if ((neighbor_x >= 0 && neighbor_x < MAZE_SIZE) && (neighbor_y >= 0 && neighbor_y < MAZE_SIZE)) {
         int opposite = (dir + 2) % NUM_DIRECTIONS;
-        maze->cells[neighbor_y][neighbor_x].walls[opposite] = true;
+        maze->cells[neighbor_y][neighbor_x].walls[opposite] = type;
     }
 }
 
 void init_maze_walls(Maze *maze, Mouse *mouse) {
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            for (int dir = 0; dir < NUM_DIRECTIONS; dir++) {
+                maze->cells[y][x].walls[dir] = VIRTUAL; 
+            }
+        }
+    }
+
     // maze boundaries
     for (int y = 0; y < MAZE_SIZE; y++) {
-        set_wall(maze, 0, y, WEST);
-        set_wall(maze, MAZE_SIZE-1, y, EAST);
+        set_wall(maze, 0, y, WEST, WALL);
+        set_wall(maze, MAZE_SIZE-1, y, EAST, WALL);
     }
 
     for (int x = 0; x < MAZE_SIZE; x++) {
-        set_wall(maze, x, 0, SOUTH);
-        set_wall(maze, x, MAZE_SIZE-1, NORTH);
+        set_wall(maze, x, 0, SOUTH, WALL);
+        set_wall(maze, x, MAZE_SIZE-1, NORTH, WALL);
     }
 
     // starting cell boundaries
-    if (API_wallFront()) {
-        set_wall(maze, mouse->x, mouse->y, mouse->heading);
-    }
-    if (API_wallRight()) {
-        int rhs = (mouse->heading + 1) % NUM_DIRECTIONS;
-        set_wall(maze, mouse->x, mouse->y, rhs);
-    }
-    if (API_wallLeft()) {
-        int lhs = (mouse->heading + NUM_DIRECTIONS - 1) % NUM_DIRECTIONS;
-        set_wall(maze, mouse->x, mouse->y, lhs);
-    }
+    // if (API_wallFront()) {
+    //     set_wall(maze, mouse->x, mouse->y, mouse->heading);
+    // }
+    // if (API_wallRight()) {
+    //     int rhs = (mouse->heading + 1) % NUM_DIRECTIONS;
+    //     set_wall(maze, mouse->x, mouse->y, rhs);
+    // }
+    // if (API_wallLeft()) {
+    //     int lhs = (mouse->heading + NUM_DIRECTIONS - 1) % NUM_DIRECTIONS;
+    //     set_wall(maze, mouse->x, mouse->y, lhs);
+    // }
 }
 
 void update_grid_walls(Maze *maze) {
     for (int y = 0; y < MAZE_SIZE; y++) {
         for (int x = 0; x < MAZE_SIZE; x++) {
             for (int dir = 0; dir < NUM_DIRECTIONS; dir++) {
-                if (maze->cells[y][x].walls[dir] == true) {
+                if (maze->cells[y][x].walls[dir] == WALL) {
                     API_setWall(x, y, compass[dir]);
                 }
             }
@@ -216,16 +231,24 @@ void update_grid_text(Maze *maze) {
     }
 }
 
+void update_grid_colours(Maze *maze) {
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            if (maze->cells[y][x].explored) {
+                API_setColor(x, y, 'A');
+            }
+        }
+    }
+}
+
 void sense_walls(Mouse *mouse, Maze *maze) {
-    if (API_wallFront()) {
-        set_wall(maze, mouse->x, mouse->y, mouse->heading);
-    }
-    if (API_wallRight()) {
-        set_wall(maze, mouse->x, mouse->y, (mouse->heading + 1) % NUM_DIRECTIONS);
-    }
-    if (API_wallLeft()) {
-        set_wall(maze, mouse->x, mouse->y, (mouse->heading + NUM_DIRECTIONS - 1) % NUM_DIRECTIONS);
-    }
+    Direction front = mouse->heading;
+    Direction right = (mouse->heading + 1) % NUM_DIRECTIONS;
+    Direction left  = (mouse->heading + NUM_DIRECTIONS - 1) % NUM_DIRECTIONS;
+
+    set_wall(maze, mouse->x, mouse->y, front, API_wallFront() ? WALL : NOWALL);
+    set_wall(maze, mouse->x, mouse->y, right, API_wallRight() ? WALL : NOWALL);
+    set_wall(maze, mouse->x, mouse->y, left,  API_wallLeft()  ? WALL : NOWALL);
 }
 
 int min_index(int arr[], int size) {
@@ -242,7 +265,9 @@ int min_index(int arr[], int size) {
     return index;
 }
 
-void flood_fill(int goal_pos[4][2], Maze *maze) {
+void flood_fill(int goal_pos[4][2], Maze *maze, bool opt) {
+    // opt: optimistic flood-fill ie ignore virtual walls
+
     reset_maze_cells(maze);
 
     Queue q;
@@ -262,7 +287,8 @@ void flood_fill(int goal_pos[4][2], Maze *maze) {
         int new_dist = maze->cells[curr_y][curr_x].dist + 1;
 
         for (int i = 0; i < NUM_DIRECTIONS; i++) {
-            if (!maze->cells[curr_y][curr_x].walls[i]) {
+            WallType w = maze->cells[curr_y][curr_x].walls[i];
+            if (!w || (opt && w == VIRTUAL)) {
                 int next_x = curr_x + compass_dx[i];
                 int next_y = curr_y + compass_dy[i];
 
@@ -285,7 +311,9 @@ void flood_fill(int goal_pos[4][2], Maze *maze) {
 
 bool traverse(Mouse *mouse, Maze *maze) {
     // return true if traverse successful
-    const Cell *curr_cell = &maze->cells[mouse->y][mouse->x];
+    Cell *curr_cell = &maze->cells[mouse->y][mouse->x];
+    curr_cell->explored = true;
+
     bool curr_exit_dir[NUM_DIRECTIONS] = {false}; 
     int curr_exit_dist[NUM_DIRECTIONS] = {
         MAX_CELL_VALUE,
@@ -296,7 +324,7 @@ bool traverse(Mouse *mouse, Maze *maze) {
 
 
     for (int i = 0; i < NUM_DIRECTIONS; i++) {
-        if (!curr_cell->walls[i]) {
+        if (!curr_cell->walls[i] || curr_cell->walls[i] == VIRTUAL) {
             curr_exit_dir[i] = true;
             curr_exit_dist[i] = maze->cells[curr_cell->y + compass_dy[i]][curr_cell->x + compass_dx[i]].dist;
         }
@@ -339,6 +367,35 @@ bool traverse(Mouse *mouse, Maze *maze) {
     return true;
 }
 
+void reconstruct_path(Maze *maze) {
+    bool path_complete = false;
+
+    Cell *curr_cell = &maze->cells[0][0];
+    while (!path_complete) {
+
+        API_setColor(curr_cell->x, curr_cell->y, 'B');
+
+        for (int i = 0; i < NUM_DIRECTIONS; i++) {
+            if (curr_cell->walls[i] == NOWALL) {
+                int neighbor_x = curr_cell->x + compass_dx[i];
+                int neighbor_y = curr_cell->y + compass_dy[i];
+
+                if (maze->cells[neighbor_y][neighbor_x].dist == curr_cell->dist - 1) {
+                    curr_cell = &maze->cells[neighbor_y][neighbor_x];
+                    break;
+                }
+            }
+        } 
+
+        for (int i = 0; i < NUM_GOAL_CELLS; i++) {
+            if (curr_cell->x == goal_pos[i][0] && curr_cell->y == goal_pos[i][1]) {
+                log("Path constructed.");
+                path_complete = true;
+            }
+        }
+    }
+}
+
 int main() {
     init_grid_colours();
 
@@ -356,7 +413,7 @@ int main() {
     while (!goal_found) {
         sense_walls(&mouse, &maze);
         update_grid_walls(&maze);
-        flood_fill(goal_pos, &maze);
+        flood_fill(goal_pos, &maze, true);
         update_grid_text(&maze);
 
         if (!traverse(&mouse, &maze)) {
@@ -364,6 +421,7 @@ int main() {
             break;
         }
         update_grid_walls(&maze);
+        update_grid_colours(&maze);
 
         for (int i = 0; i < NUM_GOAL_CELLS; i++) {
             if (mouse.x == goal_pos[i][0] && mouse.y == goal_pos[i][1]) {
@@ -372,6 +430,10 @@ int main() {
             }
         }
     }
+
+    flood_fill(goal_pos, &maze, false);
+    update_grid_text(&maze);
+    reconstruct_path(&maze);
 
     return 0;
 }
