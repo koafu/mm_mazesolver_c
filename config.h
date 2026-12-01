@@ -1,0 +1,29 @@
+#pragma once
+
+#define MAZE_SIZE 16
+#define QUEUE_SIZE (MAZE_SIZE * MAZE_SIZE)
+#define MAX_CELL_VALUE 999
+#define NUM_GOAL_CELLS 4
+
+typedef enum {
+    NORTH = 0,
+    EAST,
+    SOUTH,
+    WEST,
+    NUM_DIRECTIONS
+} Direction;
+
+typedef enum {
+    NOWALL = 0,
+    WALL,
+    VIRTUAL
+} WallType;
+
+extern const char compass[NUM_DIRECTIONS];
+extern const int compass_dx[NUM_DIRECTIONS];
+extern const int compass_dy[NUM_DIRECTIONS];
+
+extern const int start_pos[2];
+extern const int goal_pos[NUM_GOAL_CELLS][2];
+
+void log(char* text);
