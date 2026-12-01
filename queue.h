@@ -1,6 +1,16 @@
 #pragma once
 
-int is_full();
-int is_empty();
-void enqueue(int cell_pos[2]);
+#include <stdbool.h>
+#include "config.h"
 
+typedef struct {
+    int data[QUEUE_SIZE][2];
+    int front;
+    int rear;
+} Queue;
+
+void init_queue(Queue *queue);
+int is_full(Queue *queue);
+int is_empty(Queue *queue);
+bool enqueue(Queue *queue, int data[2]);
+bool dequeue(Queue *queue, int data[2]);
