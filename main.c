@@ -84,6 +84,7 @@ int main() {
                 break;
             
             default:
+                state = DONE;
                 break;
         }
     }
