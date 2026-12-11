@@ -115,7 +115,7 @@ void update_grid_colours(Maze *maze) {
     }
 }
 
-void flood_fill(const int goal_pos[4][2], Maze *maze, bool opt) {
+void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt) {
     // opt: optimistic flood-fill ie ignore virtual walls
 
     reset_maze_cells(maze);
@@ -123,8 +123,8 @@ void flood_fill(const int goal_pos[4][2], Maze *maze, bool opt) {
     Queue q;
     init_queue(&q);
 
-    for (int i = 0; i < 4; i++) {
-        enqueue(&q, goal_pos[i]);
+    for (int i = 0; i < num_targets; i++) {
+        enqueue(&q, targets[i]);
     }
 
     while (!is_empty(&q)) {

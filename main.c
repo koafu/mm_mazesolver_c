@@ -21,7 +21,7 @@ int main() {
     while (!goal_found) {
         sense_walls(&mouse, &maze);
         update_grid_walls(&maze);
-        flood_fill(goal_pos, &maze, true);
+        flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, true);
         update_grid_text(&maze);
 
         if (!traverse(&mouse, &maze)) {
@@ -39,7 +39,7 @@ int main() {
         }
     }
 
-    flood_fill(goal_pos, &maze, false);
+    flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, false);
     update_grid_text(&maze);
     reconstruct_path(&maze);
 

@@ -24,5 +24,5 @@ void init_maze_walls(Maze *maze);
 void update_grid_walls(Maze *maze);
 void update_grid_text(Maze *maze);
 void update_grid_colours(Maze *maze);
-void flood_fill(const int goal_pos[4][2], Maze *maze, bool opt); // to change, accept any target. include size of target
+void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt); // to change, accept any target. include size of target
 void reconstruct_path(Maze *maze);
