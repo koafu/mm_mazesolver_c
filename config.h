@@ -26,4 +26,4 @@ extern const int compass_dy[NUM_DIRECTIONS];
 extern const int start_pos[2];
 extern const int goal_pos[NUM_GOAL_CELLS][2];
 
-void log(char* text);
+void log_msg(char* text);

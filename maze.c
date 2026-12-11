@@ -1,4 +1,8 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "API.h"
+#include "config.h"
 #include "maze.h"
 #include "queue.h"
 
@@ -31,8 +35,6 @@ void init_maze_cells(Maze *maze) {
 void reset_maze_cells(Maze *maze) {
     for (int y = 0; y < MAZE_SIZE; y++) {
         for (int x = 0; x < MAZE_SIZE; x++) {
-            maze->cells[y][x].x = x;
-            maze->cells[y][x].y = y;
             maze->cells[y][x].dist = MAX_CELL_VALUE;
         }
     }
@@ -59,7 +61,7 @@ void set_wall(Maze *maze, int x, int y, Direction dir, WallType type) {
     }
 }
 
-void init_maze_walls(Maze *maze, Mouse *mouse) {
+void init_maze_walls(Maze *maze) {
     for (int y = 0; y < MAZE_SIZE; y++) {
         for (int x = 0; x < MAZE_SIZE; x++) {
             for (int dir = 0; dir < NUM_DIRECTIONS; dir++) {
@@ -113,7 +115,7 @@ void update_grid_colours(Maze *maze) {
     }
 }
 
-void flood_fill(int goal_pos[4][2], Maze *maze, bool opt) {
+void flood_fill(const int goal_pos[4][2], Maze *maze, bool opt) {
     // opt: optimistic flood-fill ie ignore virtual walls
 
     reset_maze_cells(maze);
@@ -179,7 +181,7 @@ void reconstruct_path(Maze *maze) {
 
         for (int i = 0; i < NUM_GOAL_CELLS; i++) {
             if (curr_cell->x == goal_pos[i][0] && curr_cell->y == goal_pos[i][1]) {
-                log("Path constructed.");
+                log_msg("Path constructed.");
                 path_complete = true;
             }
         }

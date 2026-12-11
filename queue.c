@@ -1,4 +1,5 @@
 #include <stdbool.h>
+
 #include "config.h"
 #include "queue.h"
 
@@ -16,9 +17,9 @@ int is_empty(Queue *queue) {
     return queue->front == -1;
 }
 
-bool enqueue(Queue *queue, int data[2]) {
+bool enqueue(Queue *queue, const int data[2]) {
     if (is_full(queue)) {
-        log("Queue Overflow");
+        log_msg("Queue Overflow");
         return false; // unsuccessful
     }
 
@@ -34,7 +35,7 @@ bool enqueue(Queue *queue, int data[2]) {
 bool dequeue(Queue *queue, int data[2]) {
     // data[2] argument used to retrieve coordinates
     if (is_empty(queue)) {
-        log("Queue Underflow");
+        log_msg("Queue Underflow");
         return false; // unsuccessful
     }
 

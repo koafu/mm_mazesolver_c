@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdbool.h>
+
 #include "config.h"
 #include "maze.h"
 
@@ -14,4 +16,4 @@ void sense_walls(Mouse *mouse, Maze *maze);
 
 int min_index(int arr[], int size);
 
-void traverse(Mouse *mouse, Maze *maze);
+bool traverse(Mouse *mouse, Maze *maze);

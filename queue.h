@@ -12,5 +12,5 @@ typedef struct {
 void init_queue(Queue *queue);
 int is_full(Queue *queue);
 int is_empty(Queue *queue);
-bool enqueue(Queue *queue, int data[2]);
+bool enqueue(Queue *queue, const int data[2]);
 bool dequeue(Queue *queue, int data[2]);

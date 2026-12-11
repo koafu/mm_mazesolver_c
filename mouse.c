@@ -1,3 +1,5 @@
+#include "API.h"
+#include "config.h"
 #include "mouse.h"
 
 void init_mouse(Mouse *mouse) {
@@ -60,13 +62,13 @@ bool traverse(Mouse *mouse, Maze *maze) {
     }
 
     if (all_false) {
-        log("Mouse stuck!");
+        log_msg("Mouse stuck!");
         return false;
     }
 
     int target = min_index(curr_exit_dist, NUM_DIRECTIONS);
     if (curr_exit_dist[target] >= curr_cell->dist) {
-        log("Mouse target greater than current!");
+        log_msg("Mouse target greater than current!");
         return false;
     }
 
