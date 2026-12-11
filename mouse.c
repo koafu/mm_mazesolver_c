@@ -129,7 +129,7 @@ bool follow(Mouse *mouse, const Maze *maze) {
     }
 
     if (!valid_next) {
-        log_msg("Error in grid distances - no valid target");
+        log_msg("Error in grid distances - no valid target.");
         return false;
     }
 

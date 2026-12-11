@@ -20,6 +20,7 @@ int main() {
     typedef enum {
         SEARCH_GOAL,
         RETURN_START,
+        RETURN_EXPLORE,
         SPEED_RUN,
         DONE
     } State;
@@ -40,7 +41,7 @@ int main() {
 
                 if (is_at_goal(&mouse)) {
                     sense_walls(&mouse, &maze);
-                    log_msg("Maze center found");
+                    log_msg("Maze center found.");
 
                     flood_fill(&start_pos, 1, &maze, false);
                     update_grid_text(&maze);
@@ -64,6 +65,7 @@ int main() {
 
                     flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, false);
                     update_grid_text(&maze);
+                    reconstruct_path(&maze);
                     state = SPEED_RUN;
                 }
                 break;
@@ -81,7 +83,7 @@ int main() {
                 }
                 break;
             
-            case DONE:
+            default:
                 break;
         }
     }

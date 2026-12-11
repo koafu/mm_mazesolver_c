@@ -159,10 +159,10 @@ void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt) {
     }
 }
 
-void reconstruct_path(Maze *maze) {
+void reconstruct_path(const Maze *maze) {
     bool path_complete = false;
 
-    const Cell *curr_cell = &maze->cells[0][0];
+    const Cell *curr_cell = &maze->cells[start_pos[1]][start_pos[0]];
     while (!path_complete) {
 
         API_setColor(curr_cell->x, curr_cell->y, 'B');

@@ -25,4 +25,4 @@ void update_grid_walls(Maze *maze);
 void update_grid_text(Maze *maze);
 void update_grid_colours(Maze *maze);
 void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt);
-void reconstruct_path(Maze *maze);
+void reconstruct_path(const Maze *maze);
