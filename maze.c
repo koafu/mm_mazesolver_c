@@ -1,0 +1,187 @@
+#include "API.h"
+#include "maze.h"
+#include "queue.h"
+
+void init_grid_colours() {
+    API_setColor(0, 0, 'G');
+    API_setColor(7, 7, 'R');
+    API_setColor(7, 8, 'R');
+    API_setColor(8, 7, 'R');
+    API_setColor(8, 8, 'R');
+}
+
+void init_maze_cells(Maze *maze) {
+    memset(maze->cells, 0, sizeof(maze->cells)); // filling all members of cell objects with 0 - preforms initialisation of walls
+
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            maze->cells[y][x].x = x;
+            maze->cells[y][x].y = y;
+            maze->cells[y][x].dist = MAX_CELL_VALUE;
+        }
+    }
+
+    for (int i = 0; i < 4; i++) {
+        int goal_x = goal_pos[i][0];
+        int goal_y = goal_pos[i][1];
+        maze->cells[goal_y][goal_x].dist = 0;
+    }
+}
+
+void reset_maze_cells(Maze *maze) {
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            maze->cells[y][x].x = x;
+            maze->cells[y][x].y = y;
+            maze->cells[y][x].dist = MAX_CELL_VALUE;
+        }
+    }
+
+    for (int i = 0; i < 4; i++) {
+        int goal_x = goal_pos[i][0];
+        int goal_y = goal_pos[i][1];
+        maze->cells[goal_y][goal_x].dist = 0;
+    }
+}
+
+void set_wall(Maze *maze, int x, int y, Direction dir, WallType type) {
+    int dx = compass_dx[dir];
+    int dy = compass_dy[dir];
+
+    maze->cells[y][x].walls[dir] = type;
+
+    int neighbor_x = x + dx;
+    int neighbor_y = y + dy;
+
+    if ((neighbor_x >= 0 && neighbor_x < MAZE_SIZE) && (neighbor_y >= 0 && neighbor_y < MAZE_SIZE)) {
+        int opposite = (dir + 2) % NUM_DIRECTIONS;
+        maze->cells[neighbor_y][neighbor_x].walls[opposite] = type;
+    }
+}
+
+void init_maze_walls(Maze *maze, Mouse *mouse) {
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            for (int dir = 0; dir < NUM_DIRECTIONS; dir++) {
+                maze->cells[y][x].walls[dir] = VIRTUAL; 
+            }
+        }
+    }
+
+    // maze boundaries
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        set_wall(maze, 0, y, WEST, WALL);
+        set_wall(maze, MAZE_SIZE-1, y, EAST, WALL);
+    }
+
+    for (int x = 0; x < MAZE_SIZE; x++) {
+        set_wall(maze, x, 0, SOUTH, WALL);
+        set_wall(maze, x, MAZE_SIZE-1, NORTH, WALL);
+    }
+}
+
+void update_grid_walls(Maze *maze) {
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            for (int dir = 0; dir < NUM_DIRECTIONS; dir++) {
+                if (maze->cells[y][x].walls[dir] == WALL) {
+                    API_setWall(x, y, compass[dir]);
+                }
+            }
+        }
+    }
+}
+
+void update_grid_text(Maze *maze) {
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            char text[10];
+            snprintf(text, sizeof(text), "%d", maze->cells[y][x].dist);
+
+            API_setText(x, y, text);
+        }
+    }
+}
+
+void update_grid_colours(Maze *maze) {
+    for (int y = 0; y < MAZE_SIZE; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            if (maze->cells[y][x].explored) {
+                API_setColor(x, y, 'A');
+            }
+        }
+    }
+}
+
+void flood_fill(int goal_pos[4][2], Maze *maze, bool opt) {
+    // opt: optimistic flood-fill ie ignore virtual walls
+
+    reset_maze_cells(maze);
+
+    Queue q;
+    init_queue(&q);
+
+    for (int i = 0; i < 4; i++) {
+        enqueue(&q, goal_pos[i]);
+    }
+
+    while (!is_empty(&q)) {
+        int current[2];
+        dequeue(&q, current);
+
+        int curr_x = current[0];
+        int curr_y = current[1];
+
+        int new_dist = maze->cells[curr_y][curr_x].dist + 1;
+
+        for (int i = 0; i < NUM_DIRECTIONS; i++) {
+            WallType w = maze->cells[curr_y][curr_x].walls[i];
+            if (!w || (opt && w == VIRTUAL)) {
+                int next_x = curr_x + compass_dx[i];
+                int next_y = curr_y + compass_dy[i];
+
+                if (next_x < 0 || next_x > MAZE_SIZE - 1) {
+                    continue;
+                }
+                if (next_y < 0 || next_y > MAZE_SIZE - 1) {
+                    continue;
+                }
+
+                if (maze->cells[next_y][next_x].dist > new_dist) {
+                    maze->cells[next_y][next_x].dist = new_dist;
+                    int next[2] = {next_x, next_y};
+                    enqueue(&q, next);
+                }
+            }
+        }
+    }
+}
+
+void reconstruct_path(Maze *maze) {
+    bool path_complete = false;
+
+    Cell *curr_cell = &maze->cells[0][0];
+    while (!path_complete) {
+
+        API_setColor(curr_cell->x, curr_cell->y, 'B');
+
+        for (int i = 0; i < NUM_DIRECTIONS; i++) {
+            if (curr_cell->walls[i] == NOWALL) {
+                int neighbor_x = curr_cell->x + compass_dx[i];
+                int neighbor_y = curr_cell->y + compass_dy[i];
+
+                if (maze->cells[neighbor_y][neighbor_x].dist == curr_cell->dist - 1) {
+                    curr_cell = &maze->cells[neighbor_y][neighbor_x];
+                    break;
+                }
+            }
+        } 
+
+        for (int i = 0; i < NUM_GOAL_CELLS; i++) {
+            if (curr_cell->x == goal_pos[i][0] && curr_cell->y == goal_pos[i][1]) {
+                log("Path constructed.");
+                path_complete = true;
+            }
+        }
+    }
+}
