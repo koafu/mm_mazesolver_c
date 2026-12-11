@@ -18,6 +18,22 @@ void sense_walls(Mouse *mouse, Maze *maze) {
     set_wall(maze, mouse->x, mouse->y, left,  API_wallLeft()  ? WALL : NOWALL);
 }
 
+bool is_at_goal(Mouse *mouse) {
+    for (int i = 0; i < NUM_GOAL_CELLS; i++) {
+        if (mouse->x == goal_pos[i][0] && mouse->y == goal_pos[i][1]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool is_at_start(Mouse *mouse) {
+    if (mouse->x == start_pos[0] && mouse->y == start_pos[1]) {
+        return true;
+    }
+    return false;
+}
+
 int min_index(int arr[], int size) {
     int min = arr[0];
     int index = 0;
@@ -69,6 +85,51 @@ bool traverse(Mouse *mouse, Maze *maze) {
     int target = min_index(curr_exit_dist, NUM_DIRECTIONS);
     if (curr_exit_dist[target] >= curr_cell->dist) {
         log_msg("Mouse target greater than current!");
+        return false;
+    }
+
+    int heading_error = (target - mouse->heading + NUM_DIRECTIONS) % NUM_DIRECTIONS;
+    if (heading_error == 1) {
+        API_turnRight();
+    } else if (heading_error == 3) {
+        API_turnLeft();
+    } else if (heading_error == 2) {
+        API_turnRight();
+        API_turnRight();
+    }
+    API_moveForward();
+    
+    mouse->heading = target;
+    mouse->x = mouse->x + compass_dx[target];
+    mouse->y = mouse->y + compass_dy[target];
+
+    return true;
+}
+
+bool follow(Mouse *mouse, const Maze *maze) {
+    // follow descending grid values
+    // return true if successful
+
+    const Cell *curr_cell = &maze->cells[mouse->y][mouse->x];
+    int target;
+    bool valid_next = false;
+
+    for (int i = 0; i < NUM_DIRECTIONS; i++) {
+        if (curr_cell->walls[i] == NOWALL) {
+            int neighbor_x = curr_cell->x + compass_dx[i];
+            int neighbor_y = curr_cell->y + compass_dy[i];
+
+            if (maze->cells[neighbor_y][neighbor_x].dist == curr_cell->dist - 1) {
+                curr_cell = &maze->cells[neighbor_y][neighbor_x];
+                target = i;
+                valid_next = true;
+                break;
+            }
+        }
+    }
+
+    if (!valid_next) {
+        log_msg("Error in grid distances - no valid target");
         return false;
     }
 

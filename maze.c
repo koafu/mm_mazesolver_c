@@ -32,17 +32,17 @@ void init_maze_cells(Maze *maze) {
     }
 }
 
-void reset_maze_cells(Maze *maze) {
+void reset_maze_cells(const int targets[][2], int num_targets, Maze *maze) {
     for (int y = 0; y < MAZE_SIZE; y++) {
         for (int x = 0; x < MAZE_SIZE; x++) {
             maze->cells[y][x].dist = MAX_CELL_VALUE;
         }
     }
 
-    for (int i = 0; i < 4; i++) {
-        int goal_x = goal_pos[i][0];
-        int goal_y = goal_pos[i][1];
-        maze->cells[goal_y][goal_x].dist = 0;
+    for (int i = 0; i < num_targets; i++) {
+        int target_x = targets[i][0];
+        int target_y = targets[i][1];
+        maze->cells[target_y][target_x].dist = 0;
     }
 }
 
@@ -118,7 +118,7 @@ void update_grid_colours(Maze *maze) {
 void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt) {
     // opt: optimistic flood-fill ie ignore virtual walls
 
-    reset_maze_cells(maze);
+    reset_maze_cells(targets, num_targets, maze);
 
     Queue q;
     init_queue(&q);
@@ -162,7 +162,7 @@ void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt) {
 void reconstruct_path(Maze *maze) {
     bool path_complete = false;
 
-    Cell *curr_cell = &maze->cells[0][0];
+    const Cell *curr_cell = &maze->cells[0][0];
     while (!path_complete) {
 
         API_setColor(curr_cell->x, curr_cell->y, 'B');

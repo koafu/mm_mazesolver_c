@@ -18,11 +18,11 @@ typedef struct {
 
 void init_grid_colours();
 void init_maze_cells(Maze *maze);
-void reset_maze_cells(Maze *maze);
+void reset_maze_cells(const int targets[][2], int num_targets, Maze *maze);
 void set_wall(Maze *maze, int x, int y, Direction dir, WallType type);
 void init_maze_walls(Maze *maze);
 void update_grid_walls(Maze *maze);
 void update_grid_text(Maze *maze);
 void update_grid_colours(Maze *maze);
-void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt); // to change, accept any target. include size of target
+void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt);
 void reconstruct_path(Maze *maze);
