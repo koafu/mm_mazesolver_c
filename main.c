@@ -84,6 +84,12 @@ int main() {
                     break;
                 }
 
+                if (new_cell && is_maze_covered(&maze)) {
+                    log_msg("Maze coverage exceeds threshold. Returning to start");
+                    next_state = RETURN_START;
+                    break;
+                }
+
                 flood_fill(&start_pos, 1, &maze, true);
                 if (!traverse(&mouse, &maze)) {
                     log_msg("Traverse failed.");
@@ -94,12 +100,6 @@ int main() {
                 if (is_at_start(&mouse)) {
                     log_msg("Returned to starting cell. Starting speed run...");
                     next_state = SPEED_RUN;
-                    break;
-                }
-
-                if (is_maze_covered(&maze)) {
-                    log_msg("Maze coverage exceeds threshold. Returning to start");
-                    next_state = RETURN_START;
                     break;
                 }
 
