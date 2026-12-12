@@ -196,6 +196,7 @@ void reconstruct_path(const Maze *maze) {
 
         for (int i = 0; i < NUM_GOAL_CELLS; i++) {
             if (curr_cell->x == goal_pos[i][0] && curr_cell->y == goal_pos[i][1]) {
+                API_setColor(curr_cell->x, curr_cell->y, 'B');
                 log_msg("Path constructed.");
                 path_complete = true;
             }

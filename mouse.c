@@ -9,13 +9,15 @@ void init_mouse(Mouse *mouse) {
 }
 
 void sense_walls(Mouse *mouse, Maze *maze) {
-    Direction front = mouse->heading;
-    Direction right = (mouse->heading + 1) % NUM_DIRECTIONS;
-    Direction left  = (mouse->heading + NUM_DIRECTIONS - 1) % NUM_DIRECTIONS;
+    if (!maze->cells[mouse->y][mouse->x].explored) {
+        Direction front = mouse->heading;
+        Direction right = (mouse->heading + 1) % NUM_DIRECTIONS;
+        Direction left  = (mouse->heading + NUM_DIRECTIONS - 1) % NUM_DIRECTIONS;
 
-    set_wall(maze, mouse->x, mouse->y, front, API_wallFront() ? WALL : NOWALL);
-    set_wall(maze, mouse->x, mouse->y, right, API_wallRight() ? WALL : NOWALL);
-    set_wall(maze, mouse->x, mouse->y, left,  API_wallLeft()  ? WALL : NOWALL);
+        set_wall(maze, mouse->x, mouse->y, front, API_wallFront() ? WALL : NOWALL);
+        set_wall(maze, mouse->x, mouse->y, right, API_wallRight() ? WALL : NOWALL);
+        set_wall(maze, mouse->x, mouse->y, left,  API_wallLeft()  ? WALL : NOWALL);
+    }
 }
 
 bool is_at_goal(Mouse *mouse) {
