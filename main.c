@@ -98,7 +98,7 @@ int main() {
                 }
 
                 if (is_maze_covered(&maze)) {
-                    log_msg("Maze coverage exceeds 95%. Returning to start");
+                    log_msg("Maze coverage exceeds threshold. Returning to start");
                     next_state = RETURN_START;
                     break;
                 }
@@ -137,11 +137,8 @@ int main() {
                 next_state = DONE;
                 break;
         }
-
-        if (next_state != state) {
-            entering = true;
-            state = next_state;
-        }
+        entering = (next_state != state);
+        state = next_state;
     }
     return 0;
 }
