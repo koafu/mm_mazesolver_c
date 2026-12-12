@@ -8,16 +8,24 @@ void init_mouse(Mouse *mouse) {
     mouse->heading = NORTH;
 }
 
-void sense_walls(Mouse *mouse, Maze *maze) {
-    if (!maze->cells[mouse->y][mouse->x].explored) {
-        Direction front = mouse->heading;
-        Direction right = (mouse->heading + 1) % NUM_DIRECTIONS;
-        Direction left  = (mouse->heading + NUM_DIRECTIONS - 1) % NUM_DIRECTIONS;
-
-        set_wall(maze, mouse->x, mouse->y, front, API_wallFront() ? WALL : NOWALL);
-        set_wall(maze, mouse->x, mouse->y, right, API_wallRight() ? WALL : NOWALL);
-        set_wall(maze, mouse->x, mouse->y, left,  API_wallLeft()  ? WALL : NOWALL);
+bool sense_walls(Mouse *mouse, Maze *maze) {
+    // return true if sensed a new cell
+    Cell *mouse_cell = &maze->cells[mouse->y][mouse->x];
+    if (mouse_cell->explored) {
+        return false;
     }
+
+    Direction front = mouse->heading;
+    Direction right = (mouse->heading + 1) % NUM_DIRECTIONS;
+    Direction left  = (mouse->heading + NUM_DIRECTIONS - 1) % NUM_DIRECTIONS;
+
+    set_wall(maze, mouse->x, mouse->y, front, API_wallFront() ? WALL : NOWALL);
+    set_wall(maze, mouse->x, mouse->y, right, API_wallRight() ? WALL : NOWALL);
+    set_wall(maze, mouse->x, mouse->y, left,  API_wallLeft()  ? WALL : NOWALL);
+
+    mouse_cell->explored = true;
+    maze->coverage++;
+    return true;
 }
 
 bool is_at_goal(Mouse *mouse) {
@@ -52,10 +60,6 @@ int min_index(int arr[], int size) {
 bool traverse(Mouse *mouse, Maze *maze) {
     // return true if traverse successful
     Cell *curr_cell = &maze->cells[mouse->y][mouse->x];
-    if (!curr_cell->explored) {
-        curr_cell->explored = true;
-        maze->coverage++;
-    }
 
     bool curr_exit_dir[NUM_DIRECTIONS] = {false}; 
     int curr_exit_dist[NUM_DIRECTIONS] = {
@@ -64,7 +68,6 @@ bool traverse(Mouse *mouse, Maze *maze) {
         MAX_CELL_VALUE,
         MAX_CELL_VALUE
     }; 
-
 
     for (int i = 0; i < NUM_DIRECTIONS; i++) {
         if (!curr_cell->walls[i] || curr_cell->walls[i] == VIRTUAL) {

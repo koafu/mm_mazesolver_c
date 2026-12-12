@@ -27,24 +27,19 @@ int main() {
         switch (state) {
             case SEARCH_GOAL:
                 if (entering) {
-                    sense_walls(&mouse, &maze);
                     entering = false;
                 }
 
+                sense_walls(&mouse, &maze);
                 flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, true);
                 if (!traverse(&mouse, &maze)) {
                     log_msg("Traverse failed.");
                     next_state = DONE;
                     break;
                 }
-                sense_walls(&mouse, &maze);
 
                 if (is_at_goal(&mouse)) {
                     log_msg("Maze center found.");
-
-                    flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, false);
-                    best_path = maze.cells[start_pos[1]][start_pos[0]].dist;
-
                     next_state = RETURN_EXPLORE;
                     break;
                 }
@@ -74,13 +69,14 @@ int main() {
                 }
                 break;
 
-            case RETURN_EXPLORE:
+            case RETURN_EXPLORE: {
+                bool new_cell = sense_walls(&mouse, &maze);
+
                 if (entering) {
-                    sense_walls(&mouse, &maze);
+                    flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, false);
+                    best_path = maze.cells[start_pos[1]][start_pos[0]].dist;
                     entering = false;
                 }
-
-                bool new_cell = !maze.cells[mouse.y][mouse.x].explored;
 
                 if (new_cell && is_maze_solved(&maze)) {
                     log_msg("Optimal path proven. Returning to start...");
@@ -94,16 +90,9 @@ int main() {
                     next_state = DONE;
                     break;
                 }
-                sense_walls(&mouse, &maze);
 
                 if (is_at_start(&mouse)) {
                     log_msg("Returned to starting cell. Starting speed run...");
-                    flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, false);
-
-                    if (maze.cells[start_pos[1]][start_pos[0]].dist < best_path) {
-                        best_path = maze.cells[start_pos[1]][start_pos[0]].dist;
-                        log_msg("Better path found!");
-                    }
                     next_state = SPEED_RUN;
                     break;
                 }
@@ -118,10 +107,15 @@ int main() {
                 update_grid_walls(&maze);
                 update_grid_colours(&maze);
                 break;
+            }
 
             case SPEED_RUN:
                 if (entering) {
                     flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, false);
+                    if (maze.cells[start_pos[1]][start_pos[0]].dist < best_path) {
+                        best_path = maze.cells[start_pos[1]][start_pos[0]].dist;
+                        log_msg("Better path found!");
+                    }
                     update_grid_text(&maze);
                     reconstruct_path(&maze);
                     entering = false;
