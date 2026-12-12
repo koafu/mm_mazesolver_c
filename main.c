@@ -39,8 +39,6 @@ int main() {
                     flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, false);
                     best_path = maze.cells[start_pos[1]][start_pos[0]].dist;
 
-//                     flood_fill(&start_pos, 1, &maze, true);
-//                     update_grid_text(&maze);
                     state = RETURN_EXPLORE;
                 }
 
@@ -67,9 +65,18 @@ int main() {
                 break;
 
             case RETURN_EXPLORE:
+                bool new_cell = !maze.cells[mouse.y][mouse.x].explored;
                 sense_walls(&mouse, &maze);
-                flood_fill(&start_pos, 1, &maze, true);
 
+                if (new_cell && is_maze_solved(&maze)) {
+                    log_msg("Optimal path proven. Returning to start...");
+                    flood_fill(&start_pos, 1, &maze, false);
+                    update_grid_text(&maze);
+                    state = RETURN_START;
+                    break;
+                }
+
+                flood_fill(&start_pos, 1, &maze, true);
                 if (!traverse(&mouse, &maze)) {
                     log_msg("Traverse failed.");
                     state = DONE;
@@ -85,6 +92,15 @@ int main() {
                         log_msg("Better path found!");
                     }
                     state = SPEED_RUN;
+                    break;
+                }
+
+                if (is_maze_covered(&maze)) {
+                    log_msg("Maze coverage exceeds 95%. Returning to start");
+                    flood_fill(&start_pos, 1, &maze, false);
+                    update_grid_text(&maze);
+                    state = RETURN_START;
+                    break;
                 }
 
                 update_grid_text(&maze);

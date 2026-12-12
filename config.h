@@ -4,6 +4,7 @@
 #define QUEUE_SIZE (MAZE_SIZE * MAZE_SIZE)
 #define MAX_CELL_VALUE 999
 #define NUM_GOAL_CELLS 4
+#define COVERAGE_THRESHOLD_PCT 95 
 
 typedef enum {
     SEARCH_GOAL,

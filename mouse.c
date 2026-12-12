@@ -44,14 +44,16 @@ int min_index(int arr[], int size) {
             index = i;
         }
     }
-
     return index;
 }
 
 bool traverse(Mouse *mouse, Maze *maze) {
     // return true if traverse successful
     Cell *curr_cell = &maze->cells[mouse->y][mouse->x];
-    curr_cell->explored = true;
+    if (!curr_cell->explored) {
+        curr_cell->explored = true;
+        maze->coverage++;
+    }
 
     bool curr_exit_dir[NUM_DIRECTIONS] = {false}; 
     int curr_exit_dist[NUM_DIRECTIONS] = {
@@ -109,7 +111,6 @@ bool traverse(Mouse *mouse, Maze *maze) {
 bool follow(Mouse *mouse, const Maze *maze) {
     // follow descending grid values
     // return true if successful
-
     const Cell *curr_cell = &maze->cells[mouse->y][mouse->x];
     int target;
     bool valid_next = false;

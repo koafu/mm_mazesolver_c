@@ -15,7 +15,7 @@ void init_grid_colours() {
 }
 
 void init_maze_cells(Maze *maze) {
-    memset(maze->cells, 0, sizeof(maze->cells)); // filling all members of cell objects with 0 - preforms initialisation of walls
+    memset(maze, 0, sizeof(*maze));
 
     for (int y = 0; y < MAZE_SIZE; y++) {
         for (int x = 0; x < MAZE_SIZE; x++) {
@@ -157,6 +157,21 @@ void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt) {
             }
         }
     }
+}
+
+bool is_maze_solved(Maze *maze) {
+    int optimistic, pessimistic;
+
+    flood_fill(goal_pos, NUM_GOAL_CELLS, maze, true);
+    optimistic = maze->cells[start_pos[1]][start_pos[0]].dist;
+    flood_fill(goal_pos, NUM_GOAL_CELLS, maze, false);
+    pessimistic = maze->cells[start_pos[1]][start_pos[0]].dist;
+
+    return optimistic < MAX_CELL_VALUE && optimistic == pessimistic;
+}
+
+bool is_maze_covered(Maze *maze) {
+    return maze->coverage * 100 > COVERAGE_THRESHOLD_PCT * QUEUE_SIZE;
 }
 
 void reconstruct_path(const Maze *maze) {
