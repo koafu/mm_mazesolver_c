@@ -1,4 +1,5 @@
 #include <stdio.h>
+
 #include "config.h"
 
 const char compass[NUM_DIRECTIONS] = {'n', 'e', 's', 'w'};

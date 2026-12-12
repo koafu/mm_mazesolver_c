@@ -6,6 +6,14 @@
 #define NUM_GOAL_CELLS 4
 
 typedef enum {
+    SEARCH_GOAL,
+    RETURN_START,
+    RETURN_EXPLORE,
+    SPEED_RUN,
+    DONE
+} State;
+
+typedef enum {
     NORTH = 0,
     EAST,
     SOUTH,
