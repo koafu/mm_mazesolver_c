@@ -44,25 +44,35 @@ bool is_at_start(Mouse *mouse) {
     return false;
 }
 
-int min_index(int arr[], int size) {
-    int min = arr[0];
-    int index = 0;
+int select_exit(const int exit_dist[], const bool explored[], const Mouse *mouse) {
+    // return index of optimal exit in exit_dist[]
+    // favor unexplored neighbors
+    // favor exit aligned with mouse heading
+    int min = exit_dist[0];
+    int optimal = 0;
 
-    for (int i = 1; i < size; i++) {
-        if (arr[i] < min) {
-            min = arr[i];
-            index = i;
+    for (int i = 0; i < NUM_DIRECTIONS; i++) {
+        if (exit_dist[i] < min) {
+            min = exit_dist[i];
+            optimal = i;
+        } else if (exit_dist[i] == min) {
+            if (!explored[i] && explored[optimal]) {
+                optimal = i;
+            } else if (explored[i] == explored[optimal] && mouse->heading == i) {
+                optimal = i;
+            }
         }
     }
-    return index;
+    return optimal;
 }
 
 bool traverse(Mouse *mouse, Maze *maze) {
     // return true if traverse successful
     Cell *curr_cell = &maze->cells[mouse->y][mouse->x];
 
-    bool curr_exit_dir[NUM_DIRECTIONS] = {false}; 
-    int curr_exit_dist[NUM_DIRECTIONS] = {
+    bool explored_exits[NUM_DIRECTIONS] = {false};      // explored neighbors (n,e,s,w)
+    bool available_exits[NUM_DIRECTIONS]  = {false};    // available exits 
+    int exit_distances[NUM_DIRECTIONS]  = {             // exit distances
         MAX_CELL_VALUE,
         MAX_CELL_VALUE,
         MAX_CELL_VALUE,
@@ -71,14 +81,16 @@ bool traverse(Mouse *mouse, Maze *maze) {
 
     for (int i = 0; i < NUM_DIRECTIONS; i++) {
         if (!curr_cell->walls[i] || curr_cell->walls[i] == VIRTUAL) {
-            curr_exit_dir[i] = true;
-            curr_exit_dist[i] = maze->cells[curr_cell->y + compass_dy[i]][curr_cell->x + compass_dx[i]].dist;
+            Cell *curr_exit = &maze->cells[curr_cell->y + compass_dy[i]][curr_cell->x + compass_dx[i]];
+            explored_exits[i] = curr_exit->explored;
+            available_exits[i] = true;
+            exit_distances[i] = curr_exit->dist;
         }
     }
 
     bool all_false = true;
     for (int i = 0; i < NUM_DIRECTIONS; i++) {
-        if (curr_exit_dir[i]) {
+        if (available_exits[i]) {
             all_false = false;
             break;
         }
@@ -89,8 +101,8 @@ bool traverse(Mouse *mouse, Maze *maze) {
         return false;
     }
 
-    int target = min_index(curr_exit_dist, NUM_DIRECTIONS);
-    if (curr_exit_dist[target] >= curr_cell->dist) {
+    int target = select_exit(exit_distances, explored_exits, mouse);
+    if (exit_distances[target] >= curr_cell->dist) {
         log_msg("Mouse target greater than current!");
         return false;
     }
