@@ -65,7 +65,7 @@ int main() {
                 
                 if (is_at_start(&mouse)) {
                     log_msg("Returned to starting cell. Starting speed run...");
-                    next_state = SPEED_RUN;
+                    next_state = SPEED_RUN_BFS;
                 }
                 break;
 
@@ -99,7 +99,7 @@ int main() {
 
                 if (is_at_start(&mouse)) {
                     log_msg("Returned to starting cell. Starting speed run...");
-                    next_state = SPEED_RUN;
+                    next_state = SPEED_RUN_BFS;
                     break;
                 }
 
@@ -109,7 +109,7 @@ int main() {
                 break;
             }
 
-            case SPEED_RUN:
+            case SPEED_RUN_BFS:
                 if (entering) {
                     flood_fill(goal_pos, NUM_GOAL_CELLS, &maze, false);
                     if (maze.cells[start_pos[1]][start_pos[0]].dist < best_path) {

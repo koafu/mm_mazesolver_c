@@ -10,7 +10,8 @@ typedef enum {
     SEARCH_GOAL,
     RETURN_START,
     RETURN_EXPLORE,
-    SPEED_RUN,
+    SPEED_RUN_BFS,
+    SPEED_RUN_DIJ,
     DONE
 } State;
 
