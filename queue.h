@@ -4,7 +4,7 @@
 #include "config.h"
 
 typedef struct {
-    int data[QUEUE_SIZE][2];
+    int data[NUM_MAZE_CELLS][2];
     int front;
     int rear;
 } Queue;

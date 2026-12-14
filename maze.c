@@ -171,7 +171,7 @@ bool is_maze_solved(Maze *maze) {
 }
 
 bool is_maze_covered(Maze *maze) {
-    return maze->coverage * 100 > COVERAGE_THRESHOLD_PCT * QUEUE_SIZE;
+    return maze->coverage * 100 > COVERAGE_THRESHOLD_PCT * NUM_MAZE_CELLS;
 }
 
 void reconstruct_path(const Maze *maze) {

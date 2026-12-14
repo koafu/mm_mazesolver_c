@@ -10,7 +10,7 @@ void init_queue(Queue *queue) {
 }
 
 int is_full(Queue *queue) {
-    return (queue->rear + 1) % QUEUE_SIZE == queue->front;
+    return (queue->rear + 1) % NUM_MAZE_CELLS == queue->front;
 }
 
 int is_empty(Queue *queue) {
@@ -25,7 +25,7 @@ bool enqueue(Queue *queue, const int data[2]) {
 
     if (queue->front == -1) queue->front = 0;
 
-    queue->rear = (queue->rear + 1) % QUEUE_SIZE;
+    queue->rear = (queue->rear + 1) % NUM_MAZE_CELLS;
     queue->data[queue->rear][0] = data[0];
     queue->data[queue->rear][1] = data[1];
 
@@ -45,7 +45,7 @@ bool dequeue(Queue *queue, int data[2]) {
     if (queue->front == queue->rear) {
         queue->front = queue->rear = -1;
     } else {
-        queue->front = (queue->front + 1) % QUEUE_SIZE;
+        queue->front = (queue->front + 1) % NUM_MAZE_CELLS;
     }
 
     return true; // successful

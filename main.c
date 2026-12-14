@@ -3,6 +3,7 @@
 #include "config.h"
 #include "maze.h"
 #include "mouse.h"
+#include "pathfinder.h"
 
 int main() {
     init_grid_colours();
@@ -16,6 +17,9 @@ int main() {
 
     update_grid_walls(&maze);
     update_grid_text(&maze);
+
+    Vertex graph[NUM_MAZE_CELLS];
+    init_vertices(graph);
 
     State state = SEARCH_GOAL;
     State next_state = state;
