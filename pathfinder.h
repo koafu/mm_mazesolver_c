@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdbool.h>
+
 #include "config.h"
 #include "maze.h"
 
@@ -24,8 +26,8 @@ typedef enum {
 } Dir8;
 
 // Index directly with Dir8
-static const int DX8[NUM_DIRECTIONS_EXT] = { 0,  1,  1,  1,  0, -1, -1, -1 };
-static const int DY8[NUM_DIRECTIONS_EXT] = { 1,  1,  0, -1, -1, -1,  0,  1 };
+extern const int DX8[NUM_DIRECTIONS_EXT];
+extern const int DY8[NUM_DIRECTIONS_EXT];
 
 // Convert 4-dir to 8-dir (and back for orthogonal directions)
 static inline Dir8 dir4_to_dir8(Direction d) {
@@ -58,6 +60,7 @@ typedef struct Vertex {
     struct Vertex *prev;
 } Vertex;
 
+int v_index(int gx, int gy);
 void init_vertices(Vertex graph[NUM_VERTICES], const Maze *maze);
 
 // Binary min-heap implementation

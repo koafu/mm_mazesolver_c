@@ -4,7 +4,14 @@
 #include "pathfinder.h"
 #include "maze.h"
 
-static int v_index(int gx, int gy) {
+const int DX8[NUM_DIRECTIONS_EXT] = { 0,  1,  1,  1,  0, -1, -1, -1 };
+const int DY8[NUM_DIRECTIONS_EXT] = { 1,  1,  0, -1, -1, -1,  0,  1 };
+
+int v_index(int gx, int gy) {
+    const int max_g = 2 * (MAZE_SIZE - 1);
+    if (gx < 0 || gx > max_g || gy < 0 || gy > max_g || (gx + gy) % 2 == 0) {
+        return -1;
+    }
     if (gx % 2 != 0) {
         // Vertical edge: gx is odd (1..29), gy is even (0..30)
         return (gy / 2) * (MAZE_SIZE - 1) + (gx / 2);
@@ -26,7 +33,7 @@ void init_vertices(Vertex graph[NUM_VERTICES], const Maze *maze) {
             v->gy = gy;
             v->dist = MAX_DIST;
             v->heap_index = -1;
-            v->open = !maze->cells[y][x].walls[EAST];
+            v->open = (maze->cells[y][x].walls[EAST] == NOWALL);
             v->prev = NULL;
         }
     }
@@ -42,7 +49,7 @@ void init_vertices(Vertex graph[NUM_VERTICES], const Maze *maze) {
             v->gy = gy;
             v->dist = MAX_DIST;
             v->heap_index = -1;
-            v->open = !maze->cells[y][x].walls[NORTH];
+            v->open = (maze->cells[y][x].walls[NORTH] == NOWALL);
             v->prev = NULL;
         }
     }
@@ -98,7 +105,7 @@ static void min_heapify_up(MinHeap *Q, int i) {
 }
 
 bool insert(MinHeap *Q, Vertex *v) {
-    if (!insert_last(Q, v)) {
+    if (v->heap_index != -1 || !insert_last(Q, v)) {
         return false;
     }
     min_heapify_up(Q, Q->size - 1);
@@ -145,24 +152,30 @@ Vertex* delete_min(MinHeap *Q) {
 }
 
 bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_sources) {
+    for (int i = 0; i < NUM_VERTICES; i++) {
+        graph[i].dist = MAX_DIST;
+        graph[i].heap_index = -1;
+        graph[i].prev = NULL;
+    }
+
     MinHeap Q;
     Q.size = 0;
 
-    const int max_g = 2 * (MAZE_SIZE - 1);      // 30 for a 16x16 maze
-
     for (int t = 0; t < num_sources; t++) {
+        if (sources[t][0] < 0 || sources[t][0] >= MAZE_SIZE ||
+            sources[t][1] < 0 || sources[t][1] >= MAZE_SIZE) {
+            continue;
+        }
         int cx = 2 * sources[t][0];
         int cy = 2 * sources[t][1];
 
-        for (int d = 0; d < 4; d++) {
-            int gx = cx + compass_dx[d];
-            int gy = cy + compass_dy[d];
-
-            if (gx < 0 || gx > max_g || gy < 0 || gy > max_g) {
+        for (int d = 0; d < NUM_DIRECTIONS; d++) {
+            int idx = v_index(cx + compass_dx[d], cy + compass_dy[d]);
+            if (idx < 0) {
                 continue;
             }
 
-            Vertex *v = &graph[v_index(gx, gy)];
+            Vertex *v = &graph[idx];
             if (!v->open || v->heap_index != -1) {
                 continue;
             }
@@ -190,7 +203,7 @@ bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_source
         bool is_vertical = (u->gx % 2 != 0);
 
         for (int d = 0; d < NUM_DIRECTIONS_EXT; d++) {
-            bool is_diag = (d % 2 != 0);
+            bool is_diag = dir8_is_diagonal((Dir8)d);
 
             if (!is_diag) {
                 if (is_vertical && DX8[d] == 0) continue;
@@ -198,14 +211,12 @@ bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_source
             }
 
             int step = is_diag ? 1 : 2;
-            int nx = u->gx + DX8[d] * step;
-            int ny = u->gy + DY8[d] * step;
-
-            if (nx < 0 || nx > max_g || ny < 0 || ny > max_g) {
+            int idx = v_index(u->gx + DX8[d] * step, u->gy + DY8[d] * step);
+            if (idx < 0) {
                 continue;
             }
 
-            Vertex *v = &graph[v_index(nx, ny)];
+            Vertex *v = &graph[idx];
             if (!v->open) {
                 continue;
             }

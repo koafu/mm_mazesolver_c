@@ -19,7 +19,6 @@ int main() {
     update_grid_text(&maze);
 
     Vertex graph[NUM_VERTICES];
-    init_vertices(graph, &maze);
 
     State state = SEARCH_GOAL;
     State next_state = state;
@@ -136,15 +135,37 @@ int main() {
                 if (is_at_goal(&mouse)) {
                     log_msg("Completed speed run (BFS).");
                     n_completed++;
-                    next_state = DONE;
+                    next_state = RETURN_START;
                 }
                 break;
 
             case SPEED_RUN_DJK:
                 if (entering) {
-                    dijkstra(graph, goal_pos, NUM_GOAL_CELLS);
+                    init_vertices(graph, &maze);
+                    if (!dijkstra(graph, goal_pos, NUM_GOAL_CELLS)) {
+                        log_msg("Dijkstra failed.");
+                        next_state = DONE;
+                        break;
+                    }
+                    mouse.gx = 2 * mouse.x;
+                    mouse.gy = 2 * mouse.y;
+                    mouse.heading8 = dir4_to_dir8(mouse.heading);
+                    entering = false;
                 }
-            
+
+                if (!graph_traverse(&mouse, graph, goal_pos, NUM_GOAL_CELLS)) {
+                    log_msg("Graph traverse failed.");
+                    next_state = DONE;
+                    break;
+                }
+
+                if (is_at_goal(&mouse)) {
+                    log_msg("Completed speed run (Dijkstra).");
+                    n_completed++;
+                    next_state = DONE;
+                }
+                break;
+
             default:
                 next_state = DONE;
                 break;
