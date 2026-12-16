@@ -8,7 +8,7 @@ typedef struct {
     int x;
     int y;
     int dist;
-    WallType walls[NUM_DIRECTIONS];
+    WallType walls[NUM_CARDINALS];
     bool explored;
 } Cell;
 

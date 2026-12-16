@@ -9,10 +9,9 @@
 typedef struct {
     int x;
     int y;
-    Direction heading;
     int gx;
     int gy;
-    Dir8 heading8;
+    Direction heading;
 } Mouse; 
 
 void init_mouse(Mouse *mouse);

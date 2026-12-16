@@ -4,9 +4,6 @@
 #include "pathfinder.h"
 #include "maze.h"
 
-const int DX8[NUM_DIRECTIONS_EXT] = { 0,  1,  1,  1,  0, -1, -1, -1 };
-const int DY8[NUM_DIRECTIONS_EXT] = { 1,  1,  0, -1, -1, -1,  0,  1 };
-
 int v_index(int gx, int gy) {
     const int max_g = 2 * (MAZE_SIZE - 1);
     if (gx < 0 || gx > max_g || gy < 0 || gy > max_g || (gx + gy) % 2 == 0) {
@@ -33,7 +30,7 @@ void init_vertices(Vertex graph[NUM_VERTICES], const Maze *maze) {
             v->gy = gy;
             v->dist = MAX_DIST;
             v->heap_index = -1;
-            v->open = (maze->cells[y][x].walls[EAST] == NOWALL);
+            v->open = (maze->cells[y][x].walls[EAST / 2] == NOWALL);
             v->prev = NULL;
         }
     }
@@ -49,7 +46,7 @@ void init_vertices(Vertex graph[NUM_VERTICES], const Maze *maze) {
             v->gy = gy;
             v->dist = MAX_DIST;
             v->heap_index = -1;
-            v->open = (maze->cells[y][x].walls[NORTH] == NOWALL);
+            v->open = (maze->cells[y][x].walls[NORTH / 2] == NOWALL);
             v->prev = NULL;
         }
     }
@@ -169,7 +166,7 @@ bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_source
         int cx = 2 * sources[t][0];
         int cy = 2 * sources[t][1];
 
-        for (int d = 0; d < NUM_DIRECTIONS; d++) {
+        for (int d = 0; d < NUM_DIRECTIONS; d += 2) {
             int idx = v_index(cx + compass_dx[d], cy + compass_dy[d]);
             if (idx < 0) {
                 continue;
@@ -202,16 +199,16 @@ bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_source
 
         bool is_vertical = (u->gx % 2 != 0);
 
-        for (int d = 0; d < NUM_DIRECTIONS_EXT; d++) {
-            bool is_diag = dir8_is_diagonal((Dir8)d);
+        for (int d = 0; d < NUM_DIRECTIONS; d++) {
+            bool is_diag = dir_is_diagonal((Direction)d);
 
             if (!is_diag) {
-                if (is_vertical && DX8[d] == 0) continue;
-                if (!is_vertical && DY8[d] == 0) continue;
+                if (is_vertical && compass_dx[d] == 0) continue;
+                if (!is_vertical && compass_dy[d] == 0) continue;
             }
 
             int step = is_diag ? 1 : 2;
-            int idx = v_index(u->gx + DX8[d] * step, u->gy + DY8[d] * step);
+            int idx = v_index(u->gx + compass_dx[d] * step, u->gy + compass_dy[d] * step);
             if (idx < 0) {
                 continue;
             }

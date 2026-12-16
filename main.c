@@ -149,7 +149,6 @@ int main() {
                     }
                     mouse.gx = 2 * mouse.x;
                     mouse.gy = 2 * mouse.y;
-                    mouse.heading8 = dir4_to_dir8(mouse.heading);
                     entering = false;
                 }
 

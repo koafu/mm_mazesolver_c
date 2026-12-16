@@ -50,22 +50,22 @@ void set_wall(Maze *maze, int x, int y, Direction dir, WallType type) {
     int dx = compass_dx[dir];
     int dy = compass_dy[dir];
 
-    maze->cells[y][x].walls[dir] = type;
+    maze->cells[y][x].walls[dir / 2] = type;
 
     int neighbor_x = x + dx;
     int neighbor_y = y + dy;
 
     if ((neighbor_x >= 0 && neighbor_x < MAZE_SIZE) && (neighbor_y >= 0 && neighbor_y < MAZE_SIZE)) {
-        int opposite = (dir + 2) % NUM_DIRECTIONS;
-        maze->cells[neighbor_y][neighbor_x].walls[opposite] = type;
+        int opposite = (dir + 4) % NUM_DIRECTIONS;
+        maze->cells[neighbor_y][neighbor_x].walls[opposite / 2] = type;
     }
 }
 
 void init_maze_walls(Maze *maze) {
     for (int y = 0; y < MAZE_SIZE; y++) {
         for (int x = 0; x < MAZE_SIZE; x++) {
-            for (int dir = 0; dir < NUM_DIRECTIONS; dir++) {
-                maze->cells[y][x].walls[dir] = VIRTUAL; 
+            for (int i = 0; i < NUM_CARDINALS; i++) {
+                maze->cells[y][x].walls[i] = VIRTUAL; 
             }
         }
     }
@@ -85,8 +85,8 @@ void init_maze_walls(Maze *maze) {
 void update_grid_walls(Maze *maze) {
     for (int y = 0; y < MAZE_SIZE; y++) {
         for (int x = 0; x < MAZE_SIZE; x++) {
-            for (int dir = 0; dir < NUM_DIRECTIONS; dir++) {
-                if (maze->cells[y][x].walls[dir] == WALL) {
+            for (int dir = 0; dir < NUM_DIRECTIONS; dir += 2) {
+                if (maze->cells[y][x].walls[dir / 2] == WALL) {
                     API_setWall(x, y, compass[dir]);
                 }
             }
@@ -136,8 +136,8 @@ void flood_fill(const int targets[][2], int num_targets, Maze *maze, bool opt) {
 
         int new_dist = maze->cells[curr_y][curr_x].dist + 1;
 
-        for (int i = 0; i < NUM_DIRECTIONS; i++) {
-            WallType w = maze->cells[curr_y][curr_x].walls[i];
+        for (int i = 0; i < NUM_DIRECTIONS; i += 2) {
+            WallType w = maze->cells[curr_y][curr_x].walls[i / 2];
             if (!w || (opt && w == VIRTUAL)) {
                 int next_x = curr_x + compass_dx[i];
                 int next_y = curr_y + compass_dy[i];
@@ -182,8 +182,8 @@ void reconstruct_path(const Maze *maze) {
 
         API_setColor(curr_cell->x, curr_cell->y, 'B');
 
-        for (int i = 0; i < NUM_DIRECTIONS; i++) {
-            if (curr_cell->walls[i] == NOWALL) {
+        for (int i = 0; i < NUM_DIRECTIONS; i += 2) {
+            if (curr_cell->walls[i / 2] == NOWALL) {
                 int neighbor_x = curr_cell->x + compass_dx[i];
                 int neighbor_y = curr_cell->y + compass_dy[i];
 
