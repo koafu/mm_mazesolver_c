@@ -45,6 +45,7 @@ int main() {
 
                 if (is_at_goal(&mouse)) {
                     log_msg("Maze center found.");
+                    n_completed++;
                     next_state = RETURN_EXPLORE;
                     break;
                 }
@@ -70,7 +71,7 @@ int main() {
                 
                 if (is_at_start(&mouse)) {
                     log_msg("Returned to starting cell. Starting speed run...");
-                    next_state = SPEED_RUN_BFS;
+                    next_state = (n_completed >= 2) ? SPEED_RUN_DJK : SPEED_RUN_BFS;
                 }
                 break;
 
@@ -133,7 +134,8 @@ int main() {
                 }
 
                 if (is_at_goal(&mouse)) {
-                    log_msg("Completed speed run.");
+                    log_msg("Completed speed run (BFS).");
+                    n_completed++;
                     next_state = DONE;
                 }
                 break;
