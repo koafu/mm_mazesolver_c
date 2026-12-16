@@ -4,6 +4,7 @@
 
 #include "config.h"
 #include "maze.h"
+#include "pathfinder.h"
 
 typedef struct {
     int x;

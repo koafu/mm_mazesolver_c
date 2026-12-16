@@ -168,3 +168,7 @@ bool follow(Mouse *mouse, const Maze *maze) {
 
     return true;
 }
+
+bool graph_traverse(Mouse *mouse, const graph[NUM_VERTICES]) {
+    ;
+}
