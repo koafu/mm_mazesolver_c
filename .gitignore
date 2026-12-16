@@ -6,3 +6,7 @@ a.out
 *.dSYM/
 core
 core.*
+
+# Test scripts
+test.c
+test_script
