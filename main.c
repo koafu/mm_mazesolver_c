@@ -18,13 +18,14 @@ int main() {
     update_grid_walls(&maze);
     update_grid_text(&maze);
 
-    Vertex graph[NUM_MAZE_CELLS];
-    init_vertices(graph);
+    Vertex graph[NUM_VERTICES];
+    init_vertices(graph, &maze);
 
     State state = SEARCH_GOAL;
     State next_state = state;
     bool entering = true;
 
+    int n_completed = 0;
     int best_path = MAX_CELL_VALUE;
 
     while (state != DONE) {  

@@ -2,61 +2,89 @@
 #include <stdbool.h>
 
 #include "pathfinder.h"
+#include "maze.h"
 
-int v_index(int x, int y) {
-    return (y * MAZE_SIZE + x);
+static int v_index(int gx, int gy) {
+    if (gx % 2 != 0) {
+        // Vertical edge: gx is odd (1..29), gy is even (0..30)
+        return (gy / 2) * (MAZE_SIZE - 1) + (gx / 2);
+    } else {
+        // Horizontal edge: gx is even (0..30), gy is odd (1..29)
+        return NUM_VERT_EDGES + (gy / 2) * MAZE_SIZE + (gx / 2);
+    }
 }
 
-void init_vertices(Vertex graph[NUM_MAZE_CELLS]) {
+void init_vertices(Vertex graph[NUM_VERTICES], const Maze *maze) {
+    // 1. Vertical internal edges (East wall of each cell, excluding right border)
     for (int y = 0; y < MAZE_SIZE; y++) {
-        for (int x = 0; x < MAZE_SIZE; x++) {
-            Vertex *v = &graph[v_index(x, y)];
-            v->x = x;
-            v->y = y;
-            v->dist = MAX_CELL_VALUE;
+        for (int x = 0; x < MAZE_SIZE - 1; x++) {
+            int gx = 2 * x + 1;
+            int gy = 2 * y;
+            Vertex *v = &graph[v_index(gx, gy)];
+
+            v->gx = gx;
+            v->gy = gy;
+            v->dist = MAX_DIST;
+            v->heap_index = -1;
+            v->open = !maze->cells[y][x].walls[EAST];
             v->prev = NULL;
-            for (int i = 0; i < NUM_DIRECTIONS_EXT; i++) {
-                v->edges[i] = MAX_EDGE_COST;
-            }
+        }
+    }
+
+    // 2. Horizontal internal edges (North wall of each cell, excluding top border)
+    for (int y = 0; y < MAZE_SIZE - 1; y++) {
+        for (int x = 0; x < MAZE_SIZE; x++) {
+            int gx = 2 * x;
+            int gy = 2 * y + 1;
+            Vertex *v = &graph[v_index(gx, gy)];
+
+            v->gx = gx;
+            v->gy = gy;
+            v->dist = MAX_DIST;
+            v->heap_index = -1;
+            v->open = !maze->cells[y][x].walls[NORTH];
+            v->prev = NULL;
         }
     }
 }
 
-void heap_swap(MinHeap *Q, int i, int j) {
-    Vertex *temp;
-
-    temp = Q->arr[i];
+static void heap_swap(MinHeap *Q, int i, int j) {
+    Vertex *temp = Q->arr[i];
     Q->arr[i] = Q->arr[j];
     Q->arr[j] = temp;
+
+    Q->arr[i]->heap_index = i;
+    Q->arr[j]->heap_index = j;
 }
 
-int left(int i) {
+static int left(int i) {
     return (2 * i + 1);
 }
 
-int right(int i) {
+static int right(int i) {
     return (2 * i + 2);
 }
 
-int parent(int i) {
+static int parent(int i) {
     return (i - 1) / 2; // integer division
 }
 
-bool is_leaf(MinHeap *Q, int i) {
+static bool is_leaf(MinHeap *Q, int i) {
     return left(i) >= Q->size;
 }
 
-bool insert_last(MinHeap *Q, Vertex *v) {
-    if (Q->size == MIN_HEAP_CAPACITY) {
+static bool insert_last(MinHeap *Q, Vertex *v) {
+    if (Q->size == NUM_VERTICES) {
         return false;
     }
     Q->arr[Q->size] = v;
+    Q->arr[Q->size]->heap_index = Q->size;
     Q->size++;
 
     return true;
 }
 
-void min_heapify_up(MinHeap *Q, int i) {
+static void min_heapify_up(MinHeap *Q, int i) {
     if (i == 0) {
         return;
     }
@@ -77,12 +105,13 @@ bool insert(MinHeap *Q, Vertex *v) {
     return true;
 }
 
-Vertex* delete_last(MinHeap *Q) {
+static Vertex* delete_last(MinHeap *Q) {
     Q->size--;
+    Q->arr[Q->size]->heap_index = -1;
     return Q->arr[Q->size];
 }
 
-void min_heapify_down(MinHeap *Q, int i) {
+static void min_heapify_down(MinHeap *Q, int i) {
     if (is_leaf(Q, i)) {
         return;
     }
@@ -113,4 +142,86 @@ Vertex* delete_min(MinHeap *Q) {
     min_heapify_down(Q, 0);
 
     return v;
+}
+
+bool dijkstra(Vertex graph[NUM_VERTICES], int source[2]) {
+    MinHeap Q;
+    Q.size = 0;
+
+    const int max_g = 2 * (MAZE_SIZE - 1);      // 30 for a 16x16 maze
+
+    int cx = 2 * source[0];
+    int cy = 2 * source[1];
+
+    for (int d = 0; d < 4; d++) {
+        int gx = cx + compass_dx[d];
+        int gy = cy + compass_dy[d];
+
+        if (gx < 0 || gx > max_g || gy < 0 || gy > max_g) {
+            continue;
+        }
+
+        Vertex *v = &graph[v_index(gx, gy)];
+        if (!v->open) {
+            continue;
+        }
+
+        v->dist = HALF_CELL_COST;
+        if (!insert(&Q, v)) {
+            log_msg("Failed to initialise priority queue.");
+            return false;
+        }
+    }
+
+    if (Q.size == 0) {
+        log_msg("Source cell has no open exits.");
+        return false;
+    }
+
+    while (Q.size != 0) {
+        Vertex *u = delete_min(&Q);
+        if (u == NULL) {
+            return false;
+        }
+        
+        bool is_vertical = (u->gx % 2 != 0);
+
+        for (int d = 0; d < NUM_DIRECTIONS_EXT; d++) {
+            bool is_diag = (d % 2 != 0);
+
+            // Vertical edges only move straight E/W; horizontal edges only N/S
+            if (!is_diag) {
+                if (is_vertical && DX8[d] == 0) continue;
+                if (!is_vertical && DY8[d] == 0) continue;
+            }
+
+            int step = is_diag ? 1 : 2;
+            int nx = u->gx + DX8[d] * step;
+            int ny = u->gy + DY8[d] * step;
+
+            if (nx < 0 || nx > max_g || ny < 0 || ny > max_g) {
+                continue;
+            }
+
+            Vertex *v = &graph[v_index(nx, ny)];
+            if (!v->open) {
+                continue;
+            }
+
+            int alt = u->dist + (is_diag ? DIAG_COST : STRAIGHT_COST);
+            if (alt < v->dist) {
+                v->prev = u;
+                v->dist = alt;
+                if (v->heap_index == -1) {
+                    if (!insert(&Q, v)) {
+                        log_msg("Priority queue overflow.");
+                        return false;
+                    }
+                } else {
+                    min_heapify_up(&Q, v->heap_index);
+                }
+            }
+        }
+    }
+    return true;
 }
