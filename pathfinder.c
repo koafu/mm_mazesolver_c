@@ -144,37 +144,40 @@ Vertex* delete_min(MinHeap *Q) {
     return v;
 }
 
-bool dijkstra(Vertex graph[NUM_VERTICES], int source[2]) {
+bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_sources) {
     MinHeap Q;
     Q.size = 0;
 
     const int max_g = 2 * (MAZE_SIZE - 1);      // 30 for a 16x16 maze
 
-    int cx = 2 * source[0];
-    int cy = 2 * source[1];
+    for (int t = 0; t < num_sources; t++) {
+        int cx = 2 * sources[t][0];
+        int cy = 2 * sources[t][1];
 
-    for (int d = 0; d < 4; d++) {
-        int gx = cx + compass_dx[d];
-        int gy = cy + compass_dy[d];
+        for (int d = 0; d < 4; d++) {
+            int gx = cx + compass_dx[d];
+            int gy = cy + compass_dy[d];
 
-        if (gx < 0 || gx > max_g || gy < 0 || gy > max_g) {
-            continue;
-        }
+            if (gx < 0 || gx > max_g || gy < 0 || gy > max_g) {
+                continue;
+            }
 
-        Vertex *v = &graph[v_index(gx, gy)];
-        if (!v->open) {
-            continue;
-        }
+            Vertex *v = &graph[v_index(gx, gy)];
+            if (!v->open || v->heap_index != -1) {
+                continue;
+            }
 
-        v->dist = HALF_CELL_COST;
-        if (!insert(&Q, v)) {
-            log_msg("Failed to initialise priority queue.");
-            return false;
+            v->dist = HALF_CELL_COST;
+            v->prev = NULL;
+            if (!insert(&Q, v)) {
+                log_msg("Failed to initialize priority queue.");
+                return false;
+            }
         }
     }
 
     if (Q.size == 0) {
-        log_msg("Source cell has no open exits.");
+        log_msg("Target cells have no open entrances.");
         return false;
     }
 
@@ -183,13 +186,12 @@ bool dijkstra(Vertex graph[NUM_VERTICES], int source[2]) {
         if (u == NULL) {
             return false;
         }
-        
+
         bool is_vertical = (u->gx % 2 != 0);
 
         for (int d = 0; d < NUM_DIRECTIONS_EXT; d++) {
             bool is_diag = (d % 2 != 0);
 
-            // Vertical edges only move straight E/W; horizontal edges only N/S
             if (!is_diag) {
                 if (is_vertical && DX8[d] == 0) continue;
                 if (!is_vertical && DY8[d] == 0) continue;
@@ -223,5 +225,6 @@ bool dijkstra(Vertex graph[NUM_VERTICES], int source[2]) {
             }
         }
     }
+
     return true;
 }

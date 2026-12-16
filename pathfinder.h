@@ -68,3 +68,5 @@ typedef struct {
 
 bool insert(MinHeap *Q, Vertex *v);
 Vertex* delete_min(MinHeap *Q);
+
+bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_sources);

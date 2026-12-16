@@ -139,6 +139,11 @@ int main() {
                     next_state = DONE;
                 }
                 break;
+
+            case SPEED_RUN_DJK:
+                if (entering) {
+                    dijkstra(graph, goal_pos, NUM_GOAL_CELLS);
+                }
             
             default:
                 next_state = DONE;
