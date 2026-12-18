@@ -3,8 +3,8 @@
 #include <stdbool.h>
 
 #include "config.h"
-#include "maze.h"
-#include "pathfinder.h"
+#include "mazesolver.h"
+#include "speedsolver.h"
 
 typedef struct {
     int x;

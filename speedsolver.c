@@ -1,8 +1,8 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
-#include "pathfinder.h"
-#include "maze.h"
+#include "speedsolver.h"
+#include "mazesolver.h"
 
 int v_index(int gx, int gy) {
     const int max_g = 2 * (MAZE_SIZE - 1);

@@ -3,7 +3,7 @@
 #include <stdbool.h>
 
 #include "config.h"
-#include "maze.h"
+#include "mazesolver.h"
 
 #define NUM_VERT_EDGES   (MAZE_SIZE * (MAZE_SIZE - 1))          // 240
 #define NUM_HORIZ_EDGES  ((MAZE_SIZE - 1) * MAZE_SIZE)          // 240

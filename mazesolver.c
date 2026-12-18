@@ -3,7 +3,7 @@
 
 #include "API.h"
 #include "config.h"
-#include "maze.h"
+#include "mazesolver.h"
 #include "queue.h"
 
 void init_grid_colours() {

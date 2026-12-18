@@ -1,9 +1,9 @@
 #include <stdbool.h>
 
 #include "config.h"
-#include "maze.h"
+#include "mazesolver.h"
 #include "mouse.h"
-#include "pathfinder.h"
+#include "speedsolver.h"
 
 int main() {
     init_grid_colours();
