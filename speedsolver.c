@@ -18,20 +18,25 @@ int v_index(int gx, int gy) {
     }
 }
 
-void init_vertices(Vertex graph[NUM_VERTICES], const Maze *maze) {
+void init_vertices(Vertex graph[NUM_STATES], const Maze *maze) {
     // 1. Vertical internal edges (East wall of each cell, excluding right border)
     for (int y = 0; y < MAZE_SIZE; y++) {
         for (int x = 0; x < MAZE_SIZE - 1; x++) {
             int gx = 2 * x + 1;
             int gy = 2 * y;
-            Vertex *v = &graph[v_index(gx, gy)];
+            int edge_idx = v_index(gx, gy);
+            bool is_open = (maze->cells[y][x].walls[EAST / 2] == NOWALL);
 
-            v->gx = gx;
-            v->gy = gy;
-            v->dist = MAX_DIST;
-            v->heap_index = -1;
-            v->open = (maze->cells[y][x].walls[EAST / 2] == NOWALL);
-            v->prev = NULL;
+            for (int d = 0; d < NUM_DIRECTIONS; d++) {
+                Vertex *v = &graph[s_index(edge_idx, (Direction)d)];
+                v->gx = gx;
+                v->gy = gy;
+                v->dir = (Direction)d;
+                v->dist = MAX_DIST;
+                v->heap_index = -1;
+                v->open = is_open;
+                v->prev = NULL;
+            }
         }
     }
 
@@ -40,14 +45,19 @@ void init_vertices(Vertex graph[NUM_VERTICES], const Maze *maze) {
         for (int x = 0; x < MAZE_SIZE; x++) {
             int gx = 2 * x;
             int gy = 2 * y + 1;
-            Vertex *v = &graph[v_index(gx, gy)];
+            int edge_idx = v_index(gx, gy);
+            bool is_open = (maze->cells[y][x].walls[NORTH / 2] == NOWALL);
 
-            v->gx = gx;
-            v->gy = gy;
-            v->dist = MAX_DIST;
-            v->heap_index = -1;
-            v->open = (maze->cells[y][x].walls[NORTH / 2] == NOWALL);
-            v->prev = NULL;
+            for (int d = 0; d < NUM_DIRECTIONS; d++) {
+                Vertex *v = &graph[s_index(edge_idx, (Direction)d)];
+                v->gx = gx;
+                v->gy = gy;
+                v->dir = (Direction)d;
+                v->dist = MAX_DIST;
+                v->heap_index = -1;
+                v->open = is_open;
+                v->prev = NULL;
+            }
         }
     }
 }
@@ -78,7 +88,7 @@ static bool is_leaf(MinHeap *Q, int i) {
 }
 
 static bool insert_last(MinHeap *Q, Vertex *v) {
-    if (Q->size == NUM_VERTICES) {
+    if (Q->size == NUM_STATES) {
         return false;
     }
     Q->arr[Q->size] = v;
@@ -148,8 +158,8 @@ Vertex* delete_min(MinHeap *Q) {
     return v;
 }
 
-bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_sources) {
-    for (int i = 0; i < NUM_VERTICES; i++) {
+bool dijkstra(Vertex graph[NUM_STATES], const int sources[][2], int num_sources) {
+    for (int i = 0; i < NUM_STATES; i++) {
         graph[i].dist = MAX_DIST;
         graph[i].heap_index = -1;
         graph[i].prev = NULL;
@@ -172,7 +182,7 @@ bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_source
                 continue;
             }
 
-            Vertex *v = &graph[idx];
+            Vertex *v = &graph[s_index(idx, (Direction)d)];
             if (!v->open || v->heap_index != -1) {
                 continue;
             }
@@ -200,27 +210,31 @@ bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_source
         bool is_vertical = (u->gx % 2 != 0);
 
         for (int d = 0; d < NUM_DIRECTIONS; d++) {
+            /*  Only continue forward across edge u into the next cell
+                (also excludes perpendicular cardinal moves, 135/180-degree
+                reversals, and same-cell 90-degree bounces). */
+            if (is_vertical && compass_dx[d] != compass_dx[u->dir]) continue;
+            if (!is_vertical && compass_dy[d] != compass_dy[u->dir]) continue;
+
             bool is_diag = dir_is_diagonal((Direction)d);
-
-            if (!is_diag) {
-                /*  On vertical edge, you can only move horizontally.
-                    On  horizontal edge, you can only move vertically. */
-                if (is_vertical && compass_dx[d] == 0) continue;
-                if (!is_vertical && compass_dy[d] == 0) continue;
-            }
-
             int step = is_diag ? 1 : 2;
             int idx = v_index(u->gx + compass_dx[d] * step, u->gy + compass_dy[d] * step);
             if (idx < 0) {
                 continue;
             }
 
-            Vertex *v = &graph[idx];
+            Vertex *v = &graph[s_index(idx, (Direction)d)];
             if (!v->open) {
                 continue;
             }
 
-            int alt = u->dist + (is_diag ? DIAG_COST : STRAIGHT_COST);
+            int v_penalty = turn_penalty(dir_turn_steps(u->dir, (Direction)d));
+            if (v_penalty >= MAX_DIST) {
+                continue;
+            }
+
+            int alt = u->dist + (is_diag ? DIAG_COST : STRAIGHT_COST) + v_penalty;
+
             if (alt < v->dist) {
                 v->prev = u;
                 v->dist = alt;

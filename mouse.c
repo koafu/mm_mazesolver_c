@@ -10,6 +10,7 @@ void init_mouse(Mouse *mouse) {
     mouse->heading = NORTH;
     mouse->gx = 2 * mouse->x;
     mouse->gy = 2 * mouse->y;
+    mouse->curr_vertex = NULL;
 }
 
 bool sense_walls(Mouse *mouse, Maze *maze) {
@@ -188,26 +189,40 @@ static void turn_to_dir(Mouse *mouse, Direction target) {
     mouse->heading = target;
 }
 
-bool graph_traverse(Mouse *mouse, const Vertex graph[NUM_VERTICES],
-                    const int targets[][2], int num_targets) {
-    // 1. Cell center -> best adjacent edge midpoint (half-step)
+bool graph_traverse(Mouse *mouse, const Vertex graph[NUM_STATES], const int targets[][2], int num_targets) {
+    // 1. Cell center -> best adjacent edge state (half-step)
     if (mouse->gx % 2 == 0 && mouse->gy % 2 == 0) {
         const Vertex *best = NULL;
+        int best_cost = MAX_DIST;
         Direction best_dir = NORTH;
 
         for (int d = 0; d < NUM_DIRECTIONS; d += 2) {
             int idx = v_index(mouse->gx + compass_dx[d], mouse->gy + compass_dy[d]);
             if (idx < 0) continue;
 
-            const Vertex *v = &graph[idx];
-            if (!v->open || v->dist >= MAX_DIST) continue;
-
             Direction dir = (Direction)d;
-            if (!best || v->dist < best->dist ||
-                (v->dist == best->dist &&
-                 dir_turn_steps(mouse->heading, dir) < dir_turn_steps(mouse->heading, best_dir))) {
-                best = v;
-                best_dir = dir;
+            Direction opp = (Direction)((d + 4) % NUM_DIRECTIONS);
+            bool is_vertical = (compass_dx[d] != 0);
+
+            for (int in_dir = 0; in_dir < NUM_DIRECTIONS; in_dir++) {
+                if (is_vertical && compass_dx[in_dir] != compass_dx[opp]) continue;
+                if (!is_vertical && compass_dy[in_dir] != compass_dy[opp]) continue;
+
+                const Vertex *v = &graph[s_index(idx, (Direction)in_dir)];
+                if (!v->open || v->dist >= MAX_DIST) continue;
+
+                Direction next_dir = (Direction)((in_dir + 4) % NUM_DIRECTIONS);
+                int penalty = turn_penalty(dir_turn_steps(dir, next_dir));
+                if (penalty >= MAX_DIST) continue;
+
+                int total_cost = v->dist + penalty;
+                if (!best || total_cost < best_cost ||
+                    (total_cost == best_cost &&
+                     dir_turn_steps(mouse->heading, dir) < dir_turn_steps(mouse->heading, best_dir))) {
+                    best = v;
+                    best_cost = total_cost;
+                    best_dir = dir;
+                }
             }
         }
         if (!best) {
@@ -222,34 +237,19 @@ bool graph_traverse(Mouse *mouse, const Vertex graph[NUM_VERTICES],
         }
         mouse->gx = best->gx;
         mouse->gy = best->gy;
+        mouse->curr_vertex = best;
         return true;
     }
 
-    int idx = v_index(mouse->gx, mouse->gy);
-    if (idx < 0) {
-        log_msg("Mouse off valid graph edge.");
+    const Vertex *curr = mouse->curr_vertex;
+    if (curr == NULL) {
+        log_msg("Mouse off valid graph state.");
         return false;
     }
-    const Vertex *curr = &graph[idx];
 
     // 2. Edge midpoint -> next edge midpoint (full step straight, half step diagonal)
     if (curr->prev != NULL) {
-        int dx = curr->prev->gx - curr->gx;
-        int dy = curr->prev->gy - curr->gy;
-        int sx = (dx > 0) - (dx < 0);
-        int sy = (dy > 0) - (dy < 0);
-
-        Direction next_dir = NUM_DIRECTIONS;
-        for (int d = 0; d < NUM_DIRECTIONS; d++) {
-            if (compass_dx[d] == sx && compass_dy[d] == sy) {
-                next_dir = (Direction)d;
-                break;
-            }
-        }
-        if (next_dir == NUM_DIRECTIONS) {
-            log_msg("Invalid edge transition.");
-            return false;
-        }
+        Direction next_dir = (Direction)((curr->dir + 4) % NUM_DIRECTIONS);
 
         turn_to_dir(mouse, next_dir);
         int ok = dir_is_diagonal(next_dir) ? API_moveForwardHalf() : API_moveForward();
@@ -259,31 +259,27 @@ bool graph_traverse(Mouse *mouse, const Vertex graph[NUM_VERTICES],
         }
         mouse->gx = curr->prev->gx;
         mouse->gy = curr->prev->gy;
+        mouse->curr_vertex = curr->prev;
         return true;
     }
 
     // 3. Terminal edge midpoint -> target cell center (half-step + cell sync)
-    bool is_vertical = (curr->gx % 2 != 0);
-    Direction cand_dirs[2] = { is_vertical ? WEST : SOUTH, is_vertical ? EAST : NORTH };
-    int best_tx = -1, best_ty = -1;
-    Direction exit_dir = NUM_DIRECTIONS;
+    Direction exit_dir = (Direction)((curr->dir + 4) % NUM_DIRECTIONS);
+    if (dir_is_diagonal(exit_dir)) {
+        log_msg("Terminal edge has non-cardinal exit direction.");
+        return false;
+    }
 
-    for (int c = 0; c < 2; c++) {
-        int tx = (curr->gx + compass_dx[cand_dirs[c]]) / 2;
-        int ty = (curr->gy + compass_dy[cand_dirs[c]]) / 2;
-        for (int t = 0; t < num_targets; t++) {
-            if (tx == targets[t][0] && ty == targets[t][1]) {
-                if (exit_dir == NUM_DIRECTIONS ||
-                    dir_turn_steps(mouse->heading, cand_dirs[c]) < dir_turn_steps(mouse->heading, exit_dir)) {
-                    best_tx = tx;
-                    best_ty = ty;
-                    exit_dir = cand_dirs[c];
-                }
-                break;
-            }
+    int tx = (curr->gx + compass_dx[exit_dir]) / 2;
+    int ty = (curr->gy + compass_dy[exit_dir]) / 2;
+    bool valid_target = false;
+    for (int t = 0; t < num_targets; t++) {
+        if (tx == targets[t][0] && ty == targets[t][1]) {
+            valid_target = true;
+            break;
         }
     }
-    if (exit_dir == NUM_DIRECTIONS) {
+    if (!valid_target) {
         log_msg("Terminal edge has no adjacent target cell.");
         return false;
     }
@@ -293,9 +289,10 @@ bool graph_traverse(Mouse *mouse, const Vertex graph[NUM_VERTICES],
         log_msg("Crash on half-step exit.");
         return false;
     }
-    mouse->gx = 2 * best_tx;
-    mouse->gy = 2 * best_ty;
-    mouse->x = best_tx;
-    mouse->y = best_ty;
+    mouse->gx = 2 * tx;
+    mouse->gy = 2 * ty;
+    mouse->x = tx;
+    mouse->y = ty;
+    mouse->curr_vertex = NULL;
     return true;
 }

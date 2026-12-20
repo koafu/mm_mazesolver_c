@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 
 #include "config.h"
 #include "mazesolver.h"
@@ -18,7 +19,7 @@ int main() {
     update_grid_walls(&maze);
     update_grid_text(&maze);
 
-    Vertex graph[NUM_VERTICES];
+    static Vertex graph[NUM_STATES];
 
     State state = SEARCH_GOAL;
     State next_state = state;
@@ -149,6 +150,7 @@ int main() {
                     }
                     mouse.gx = 2 * mouse.x;
                     mouse.gy = 2 * mouse.y;
+                    mouse.curr_vertex = NULL;
                     entering = false;
                 }
 
