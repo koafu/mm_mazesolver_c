@@ -203,6 +203,8 @@ bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_source
             bool is_diag = dir_is_diagonal((Direction)d);
 
             if (!is_diag) {
+                /*  On vertical edge, you can only move horizontally.
+                    On  horizontal edge, you can only move vertically. */
                 if (is_vertical && compass_dx[d] == 0) continue;
                 if (!is_vertical && compass_dy[d] == 0) continue;
             }

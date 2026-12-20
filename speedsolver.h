@@ -29,11 +29,8 @@ void init_vertices(Vertex graph[NUM_VERTICES], const Maze *maze);
 
 // Binary min-heap implementation
 typedef struct {
-    Vertex *arr[NUM_VERTICES];          // static array allocation - heap is contained within
+    Vertex *arr[NUM_VERTICES];          // stack array allocation - heap is contained within
     int size;                           // number of elements in heap
 } MinHeap;
-
-bool insert(MinHeap *Q, Vertex *v);
-Vertex* delete_min(MinHeap *Q);
 
 bool dijkstra(Vertex graph[NUM_VERTICES], const int sources[][2], int num_sources);
